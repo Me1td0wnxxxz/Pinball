@@ -1,4 +1,4 @@
-// UI-Härtetest. Braucht Playwright. Aufruf: node tests/ui.cjs [Ordner für Screenshots]
+// UI-Härtetest. Braucht Playwright. Aufruf: node tests/ui.cjs [Ordner für Screenshots]; aufteilen mit TEIL=1/2 und TEIL=2/2
 const { chromium } = require('playwright'), assert = require('assert'), http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), out = process.argv[2], mime = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
 const srv = http.createServer((q, r) => { let f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith(path.sep)) f += 'index.html'; if (!f.startsWith(root) || !fs.existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': mime[f.split('.').pop()] || 'text/plain' }); fs.createReadStream(f).pipe(r); });
@@ -7,7 +7,7 @@ let bad = 0;
   await new Promise(r => srv.listen(0, r)); const url = `http://localhost:${srv.address().port}/`, b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const T = async (name, o, f) => {
     const c = await b.newContext({ viewport: { width: 390, height: 700 }, serviceWorkers: 'block', ...o }); c.setDefaultTimeout(9000); const p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
-    const open = async () => { await p.goto(url); await p.waitForFunction(() => window.ready, null, { timeout: 25000 }); };
+    const open = async () => { await p.goto(url); await p.waitForFunction(() => window.ready, null, { timeout: 25000 }); if (!/Layout|WebGL|Laufzeit|gut/.test(name)) await p.evaluate(() => { view.r.render = () => {}; }); };
     try { await f(p, open, c); assert.deepEqual(errs, []); console.log('ok  ', name); } catch (e) { bad++; console.log('FAIL', name, '–', e.message.split('\n').slice(0, 6).join(' | ')); } await c.close();
   };
   const storage = v => c => c.addInitScript(v => { if (!sessionStorage.x) { sessionStorage.x = 1; localStorage.setItem('orbit-cadet', v); } }, v);
@@ -34,8 +34,26 @@ let bad = 0;
     ['Datei fehlt: verständliche Meldung', {}, async p => { await p.route('**/three.module.min.js', r => r.abort()); await p.goto(url); await p.waitForTimeout(600); assert(await p.isDisabled('#play')); assert.match(await p.innerText('#menuText'), /neu laden/i); }],
     ['Laufzeitfehler: Pause statt Einfrieren', {}, async (p, open) => { await open(); await p.click('#play'); await p.evaluate(() => { const f = view.frame; view.frame = () => { view.frame = f; throw new Error('Test'); }; }); await p.waitForSelector('#resume', { state: 'visible' }); await p.click('#resume'); assert(await p.isHidden('#menu')); }],
     ['Zwei Finger am Startknopf', { hasTouch: true }, async (p, open, c) => { await open(); await p.click('#play'); const s = await c.newCDPSession(p), q = await p.locator('#plunger').boundingBox(), P = id => ({ x: q.x + 20 + id * 30, y: q.y + 20, id }), t = (type, touchPoints) => s.send('Input.dispatchTouchEvent', { type, touchPoints }); await t('touchStart', [P(1)]); await t('touchStart', [P(1), P(2)]); await t('touchEnd', [P(2)]); assert.equal(await p.evaluate(() => game.w.ball.mode), 'lane'); await p.waitForTimeout(500); await t('touchEnd', []); assert.equal(await p.evaluate(() => game.w.ball.mode), 'launch'); }],
+    ...['gut', 'aus', 'voll', 'abgelehnt'].map(m => ['Weltliste: Server ' + m, {}, async (p, open, c) => {
+      let mode = m; const got = []; await c.route('**/js/config.js', r => r.fulfill({ contentType: 'text/javascript', body: "export const SUPABASE_URL='https://t.supabase.co',SUPABASE_KEY='sb_publishable_x';" }));
+      await c.route('https://t.supabase.co/**', async r => {
+        const h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }; if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h }); if (mode === 'aus') return r.abort(); const b = r.request().postDataJSON();
+        if (r.request().url().endsWith('submit_score')) { if (mode === 'voll') return r.fulfill({ status: 429, headers: h, json: {} }); if (mode === 'abgelehnt') return r.fulfill({ status: 400, headers: h, json: {} }); assert.equal(r.request().headers().apikey, 'sb_publishable_x'); got.push(b); return r.fulfill({ headers: h, json: 2 }); }
+        r.fulfill({ headers: h, json: [{ id: 'a', name: '<img src=x>', score: 9e9, rank: 9 }, ...got.map(g => ({ id: g.p_id, name: g.p_name, score: g.p_score, rank: g.p_rank })), { id: 'z', name: 'Neil', score: 5, rank: 1 }] });
+      });
+      await c.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: async d => { window.shared = d; } }); });
+      await open(); await p.click('#play'); await p.evaluate(() => { game.p.score = 5000; game.p.balls = 1; game.s.save = -9; game.w.ball = null; game.drain(); for (let i = 0; i < 2300; i++) game.tick(); }); await p.waitForSelector('#entry', { state: 'visible' });
+      if (m === 'gut') await p.waitForSelector('#table li >> text=Neil'); if (out && m === 'gut') await p.screenshot({ path: out + '/w0.png' }); await p.fill('#name', 'Buzz'); await p.click('#entry button'); const pend = () => p.evaluate(() => JSON.parse(localStorage['orbit-cadet']).pending.length);
+      if (m === 'gut') {
+        await p.waitForSelector('#place', { state: 'visible' }); assert.equal(got.length, 1); assert.deepEqual([got[0].p_name, got[0].p_score, got[0].p_rank], ['Buzz', 30000, 1]); assert.match(await p.innerText('#table .me'), /2\. Buzz/); assert.equal(await p.locator('#table img').count(), 0); assert.equal(await pend(), 0);
+        await p.click('#share'); const s = await p.evaluate(() => shared); assert.match(s.text, /30\.000.*Platz 2/); assert(s.url.endsWith('#bestenliste')); if (out) await p.screenshot({ path: out + '/w1.png' }); await p.check('[name=tab][value=local]', { force: true }); assert.equal(await p.locator('#table li').count(), 1);
+        await p.goto('about:blank'); await p.goto(url + '#bestenliste'); await p.waitForSelector('#table li >> text=Neil'); 
+      } else if (m === 'abgelehnt') { await p.waitForSelector('#table li >> text=Neil'); assert.equal(await pend(), 0); }
+      else { await p.waitForSelector('#retry', { state: 'visible' }); assert.equal(await pend(), 1); mode = 'gut'; await p.reload(); await p.waitForFunction(() => JSON.parse(localStorage['orbit-cadet']).pending.length === 0); assert.equal(got.length, 1); }
+    }]),
+    ['Ohne Zugangsdaten: nur lokal', {}, async (p, open, c) => { await c.route('**/js/config.js', r => r.fulfill({ contentType: 'text/javascript', body: "export const SUPABASE_URL='',SUPABASE_KEY='';" })); await open(); await p.click('#bScores'); assert(await p.isHidden('#tabs')); assert(await p.isVisible('#share')); }],
     ['Langer Name', {}, async (p, open, c) => { await storage(JSON.stringify({ scores: [{ name: 'W'.repeat(400), score: 98765432109, rank: 'Lt. Commander' }] }))(c); await open(); await p.setViewportSize({ width: 320, height: 568 }); await p.click('#bScores'); assert(await p.evaluate(() => [...document.querySelectorAll('#table li>*')].every(e => e.getBoundingClientRect().right <= innerWidth))); }],
   ];
-  const q = [...tests]; await Promise.all([1, 2, 3].map(async () => { while (q.length) await T(...q.shift()); }));
-  await b.close(); srv.close(); process.exit(bad ? 1 : 0);
+  const [k, n] = (process.env.TEIL || '1/1').split('/').map(Number), q = tests.filter((_, i) => i % n === k - 1), total = q.length; await Promise.all([1, 2].map(async () => { while (q.length) await T(...q.shift()); }));
+  console.log(`${total - bad}/${total} bestanden`); await b.close(); srv.close(); process.exit(bad ? 1 : 0);
 })();

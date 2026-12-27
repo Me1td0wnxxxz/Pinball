@@ -2,13 +2,15 @@ import { Game, RANKS, MISSIONS, BOARD, fmt } from './rules.js';
 import { DT } from './physics.js';
 import { View } from './render.js';
 import * as A from './audio.js';
+import * as O from './online.js';
 const $ = id => document.getElementById(id), KEY = 'orbit-cadet';
 // Gespeichertes nie blind übernehmen: Browserdaten können alt, defekt oder manipuliert sein
 const int = (v, lo, hi, d = lo) => Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d, str = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
-const store = { scores: [], opt: { sound: true, music: true, vib: true }, name: '', game: null };
+const store = { scores: [], opt: { sound: true, music: true, vib: true }, name: '', game: null, pending: [] };
 try {
   const s = JSON.parse(localStorage.getItem(KEY)) || {}; for (const k in store.opt) if (typeof s.opt?.[k] === 'boolean') store.opt[k] = s.opt[k]; store.name = str(s.name, 14);
   if (Array.isArray(s.scores)) store.scores = s.scores.filter(e => e && Number.isFinite(e.score) && e.score > 0).map(e => ({ name: str(e.name, 14) || 'Unbekannt', score: int(e.score, 0, 1e15), rank: RANKS.includes(e.rank) ? e.rank : '' })).sort((a, b) => b.score - a.score).slice(0, 10);
+  if (Array.isArray(s.pending)) store.pending = s.pending.filter(e => e && /^[\da-f-]{36}$/i.test(e.id) && str(e.name, 14) && Number.isFinite(e.score) && e.score > 0).map(e => ({ id: e.id, name: str(e.name, 14), score: int(e.score, 1, 1e11), rank: int(e.rank, 1, 9) })).slice(-20);
   const g = s.game; if (g && Array.isArray(g.players) && g.players.length >= 1 && g.players.length <= 4 && g.players.every(p => p && typeof p === 'object')) {
     const ps = g.players.map((p, i) => ({ no: i + 1, score: int(p.score, 0, 1e15), rank: int(p.rank, 1, 9), prog: int(p.prog, 0, 17), balls: int(p.balls, 0, 3), extra: int(p.extra, 0, 99), bonus: int(p.bonus, 25000, 5e6), jackpot: int(p.jackpot, 20000, 5e6), hold: p.hold === true })), cur = int(g.cur, 0, ps.length - 1);
     if (ps[cur].balls > 0) store.game = { cur, players: ps };
@@ -23,7 +25,7 @@ const ui = {
   big(t) { const b = $('big'); b.textContent = t; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); },
   sound(n, a) { try { A.sound(n, a); } catch (e) { console.warn(e); } }, music: m => A.music(m), vib(ms) { if (store.opt.vib) navigator.vibrate?.(ms); },
   spark: id => view?.spark(id), shake: (a, x) => view?.shake(a, x), celebrate(v) { view?.celebrate(); ui.big(`Mission erfüllt! +${fmt(v)}`); }, sync() { shown = G.p.score; keep(); },
-  gameOver(ps) { queue = ps.filter(p => p.score > 0 && (store.scores.length < 10 || p.score > store.scores.at(-1).score)).map(p => ({ no: p.no, score: p.score, rank: RANKS[p.rank - 1] })); store.game = null; save(); overTimer = setTimeout(() => { overTimer = 0; paused = true; menu(false); showScores(); }, 1400); },
+  gameOver(ps) { mine = null; queue = ps.filter(p => p.score > 0 && (O.enabled || store.scores.length < 10 || p.score > store.scores.at(-1).score)).map(p => ({ no: p.no, score: p.score, rank: RANKS[p.rank - 1] })); store.game = null; save(); overTimer = setTimeout(() => { overTimer = 0; paused = true; menu(false); showScores(); }, 1400); },
 };
 const G = new Game(ui);
 // Spielstand sichern: ein Neuladen oder ein vom Handy beendeter Tab kostet nur die laufende Kugel
@@ -80,7 +82,7 @@ function closeSheets() { if (!$('scores').hidden) flushQueue(); $('help').hidden
 async function lock() { if (wake && !wake.released) return; try { wake = await navigator.wakeLock?.request('screen'); if (paused) unlockScreen(); } catch {} }
 function unlockScreen() { wake?.release?.().catch(() => {}); wake = null; }
 $('play').onclick = () => { if ($('resume').hidden || armed && now() < armed) begin(); else arm(); }; $('resume').onclick = resume; $('menuBtn').onclick = () => G.over ? menu(false) : pause();
-$('bHelp').onclick = () => { openSheet('help'); }; $('bScores').onclick = () => { openSheet('scores'); showScores(); };
+$('bHelp').onclick = () => { openSheet('help'); }; $('bScores').onclick = () => { openSheet('scores'); showScores(); }; const deep = () => { if (location.hash === '#bestenliste' && ready && paused) { $('help').hidden = true; if ($('scores').hidden) $('bScores').onclick(); } }; addEventListener('hashchange', deep);
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheets);
 if (document.documentElement.requestFullscreen) $('bFull').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }; else $('bFull').hidden = true;
 for (const [id, k] of [['oSound', 'sound'], ['oMusic', 'music'], ['oVib', 'vib']]) { $(id).checked = store.opt[k]; $(id).onchange = e => { store.opt[k] = e.target.checked; A.setAudio(store.opt); save(); }; } A.setAudio(store.opt); if (!navigator.vibrate) $('oVib').parentNode.hidden = true;
@@ -88,15 +90,51 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { pau
 addEventListener('pagehide', () => { if (G.players.length) keep(); });
 if (document.fullscreenEnabled === false) $('bFull').hidden = true; document.addEventListener('fullscreenchange', () => { $('bFull').textContent = document.fullscreenElement ? 'Vollbild aus' : 'Vollbild'; });
 
+// ---- Bestenlisten: „Weltweit“ (falls eingerichtet) und „Dieses Gerät“
+let tab = O.enabled ? 'world' : 'local', world = null, worldState = '', mine = null, sending = null;
+const link = () => location.href.split('#')[0] + '#bestenliste';
 function showScores(me) {
-  $('scores').hidden = false; sheets(); const q = queue[0]; $('entry').hidden = !q; if (q) { $('entry').querySelector('label').textContent = `Spieler ${q.no}: ${fmt(q.score)} Punkte – neuer Bestwert! Dein Name`; $('name').value = store.name; }
-  const T = $('table'); T.textContent = ''; if (!store.scores.length) { const li = document.createElement('li'); li.textContent = 'Noch keine Einträge. Hol dir den ersten!'; T.append(li); }
-  store.scores.forEach((s, i) => { const li = document.createElement('li'), a = document.createElement('span'), r = document.createElement('small'), b = document.createElement('b'); a.textContent = `${i + 1}. ${s.name}`; r.textContent = s.rank; b.textContent = fmt(s.score); if (s === me) li.className = 'me'; li.append(a, r, b); T.append(li); });
+  $('scores').hidden = false; sheets(); const q = queue[0]; $('entry').hidden = !q; if (me) mine = me;
+  if (q) { $('entry').querySelector('label').textContent = `Spieler ${q.no}: ${fmt(q.score)} Punkte. Dein Name`; $('name').value = store.name; }
+  drawScores(); if (O.enabled) loadWorld();
+}
+function drawScores() {
+  const w = tab === 'world', list = w ? world || [] : store.scores, T = $('table'); document.querySelectorAll('[name=tab]').forEach(r => r.checked = r.value === tab); T.textContent = '';
+  $('worldInfo').textContent = !w ? '' : worldState || (store.pending.length ? 'Dein Ergebnis wird übertragen, sobald die Verbindung steht.' : ''); $('retry').hidden = !(w && worldState && !sending);
+  if (!list.length && !(w && !world)) { const li = document.createElement('li'); li.textContent = 'Noch keine Einträge. Hol dir den ersten!'; T.append(li); }
+  list.forEach((s, i) => { const li = document.createElement('li'), a = document.createElement('span'), r = document.createElement('small'), b = document.createElement('b'); a.textContent = `${i + 1}. ${s.name}`; r.textContent = w ? RANKS[s.rank - 1] : s.rank; b.textContent = fmt(s.score); if (mine && (w ? s.id === mine.id : s === mine)) li.className = 'me'; li.append(a, r, b); T.append(li); });
+  $('share').textContent = mine ? 'Mein Ergebnis teilen' : 'Bestenliste teilen'; $('place').hidden = !mine?.place; if (mine?.place) $('place').textContent = `Platz ${fmt(mine.place)} weltweit`;
+}
+// Offene Ergebnisse senden. Nur vom Server abgelehnte (400) werden verworfen, alles andere bleibt für später liegen.
+async function sendPending() {
+  for (const e of [...store.pending]) {
+    try { const place = await O.submit(e); if (mine?.id === e.id && Number.isFinite(place)) mine.place = place; }
+    catch (x) { if (x.status !== 400) throw x; }
+    store.pending = store.pending.filter(p => p !== e); save();
+  }
+}
+function loadWorld() {
+  if (!O.enabled) return; if (sending) return sending.then(() => { if (store.pending.length && !worldState) loadWorld(); });
+  worldState = 'Lade weltweite Bestenliste …';
+  sending = (async () => { let err = null; try { await sendPending(); } catch (e) { err = e; } try { world = await O.top(); } catch (e) { err = e; }
+    worldState = !err ? '' : err.status === 429 ? 'Gerade viel los. Dein Ergebnis ist gesichert und wird später eingetragen.' : navigator.onLine === false ? 'Du bist offline. Ergebnisse werden später übertragen.' : 'Weltweite Bestenliste ist gerade nicht erreichbar.' + (store.pending.length ? ' Dein Ergebnis ist gesichert.' : ''); })().finally(() => { sending = null; drawScores(); });
+  drawScores();
 }
 function enter(q, name) { const s = { name: name || `Spieler ${q.no}`, score: q.score, rank: q.rank }; store.scores.push(s); store.scores.sort((a, b) => b.score - a.score); store.scores.length = Math.min(10, store.scores.length); save(); return s; }
-// Nicht eingetragene Bestwerte gehen nie verloren
+// Nicht eingetragene Bestwerte bleiben lokal erhalten. Weltweit geht nur, was jemand bewusst abschickt.
 function flushQueue() { const n = str($('name').value, 14); if (queue.length && n && !$('scores').hidden) { store.name = n; enter(queue.shift(), n); } while (queue.length) enter(queue.shift(), queue.length || G.players.length > 1 ? '' : store.name); }
-$('entry').onsubmit = e => { e.preventDefault(); const q = queue.shift(); if (!q) return; const n = str($('name').value, 14); if (n) store.name = n; const s = enter(q, n); $('name').blur(); showScores(s); $('scores').querySelector('.card').focus({ preventScroll: true }); };
+$('entry').onsubmit = e => {
+  e.preventDefault(); const q = queue.shift(); if (!q) return; const n = str($('name').value, 14); if (n) store.name = n; const s = enter(q, n);
+  if (O.enabled && $('oWorld').checked) { s.id = O.newId(); store.pending.push({ id: s.id, name: s.name, score: s.score, rank: RANKS.indexOf(s.rank) + 1 }); store.pending = store.pending.slice(-20); save(); tab = 'world'; }
+  $('name').blur(); showScores(s); $('scores').querySelector('.card').focus({ preventScroll: true });
+};
+document.querySelectorAll('[name=tab]').forEach(r => r.onchange = () => { tab = r.value; drawScores(); if (tab === 'world' && !world) loadWorld(); }); $('retry').onclick = loadWorld;
+$('share').onclick = async () => {
+  const text = mine ? `Ich habe ${fmt(mine.score)} Punkte bei Orbit Cadet Pinball geschafft (${mine.rank}${mine.place ? `, Platz ${mine.place} weltweit` : ''}). Schlägst du mich?` : 'Orbit Cadet Pinball: Schaffst du es in die Bestenliste?', b = $('share'), say = t => { b.textContent = t; setTimeout(drawScores, 2500); };
+  if (navigator.share) try { return await navigator.share({ title: 'Orbit Cadet Pinball', text, url: link() }); } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(`${text} ${link()}`); say('Text und Link kopiert'); } catch { $('worldInfo').textContent = `${text} ${link()}`; }
+};
+if (O.enabled) { $('tabs').hidden = $('worldOpt').hidden = false; addEventListener('online', () => { if (store.pending.length) loadWorld(); }); }
 $('missions').innerHTML = [['Kadett', 0], ['Fähnrich, Leutnant', 1], ['Captain, Lt. Commander', 2], ['Commander, Commodore', 3], ['Admiral, Flottenadmiral', 4]].map(([n, i]) => `<h4>${n}</h4>` + BOARD[i].map((id, k) => { const m = MISSIONS[id]; return `<p><b>${m.name}</b> (${k < 3 ? 'Ziel ' + (k + 1) : 'alle drei'}, ${fmt(m.pts)}): ${m.steps.map(s => s.t.replace(/: noch \{n\}×?/, `, ${s.n}×`).replace(/noch \{n\}/, s.n)).join(' → ')}</p>`; }).join('')).join('');
 
 // ---- Anzeige
@@ -127,5 +165,6 @@ function frame(ms) {
   $('cv').addEventListener('webglcontextrestored', () => { view.restore(); if (!G.over) $('menuText').textContent = 'Pause'; });
   new ResizeObserver(() => view.resize()).observe($('stage')); view.resize(); window.game = G; window.view = view; requestAnimationFrame(loop);
   ready = window.ready = true; $('play').disabled = false; if (store.game) { menu(true); $('menuText').textContent = 'Du hast ein angefangenes Spiel.'; } else menu(false);
+  deep(); if (store.pending.length) loadWorld();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

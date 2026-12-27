@@ -29,8 +29,17 @@ Ein Doppelklick auf `index.html` reicht nicht: Browser laden JavaScript-Module n
 | `js/physics.js` | Kugelphysik mit 1000 Schritten pro Sekunde |
 | `js/rules.js` | Missionen, Ränge, Punkte, Boni, Spielerwechsel |
 | `js/render.js`, `js/art.js` | 3D-Darstellung (Three.js) und gezeichnete Tischgrafik |
+| `js/online.js`, `js/config.js` | weltweite Bestenliste und ihre Zugangsdaten |
 | `js/audio.js` | synthetisierte Klänge und Musik |
 | `js/main.js` | Eingabe, Menü, Bestenliste |
+
+## Weltweite Bestenliste (Supabase)
+
+1. Auf [supabase.com](https://supabase.com) ein Projekt anlegen.
+2. *SQL Editor* öffnen, den Inhalt von [`supabase/setup.sql`](supabase/setup.sql) einfügen, *Run*.
+3. Projekt-URL und **Publishable key** in [`js/config.js`](js/config.js) eintragen. Niemals den Secret key.
+
+Ohne Eintrag bleibt es bei der Liste auf dem Gerät. Die Tabelle ist per Row Level Security gesperrt; Lesen und Eintragen gehen nur über zwei geprüfte Funktionen. Da das Spiel im Browser läuft, sind erfundene Punkte trotzdem nicht völlig auszuschließen. Einträge löschst du im *Table Editor*.
 
 ## Tests
 
