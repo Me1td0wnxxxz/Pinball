@@ -14,7 +14,7 @@ export const walls = [
   { pts: [[60, 9.2], ...arc(72, 30, 20.8, 270, 360, 18), [92.8, 167], [64, 183]] },
   { pts: [[8, 129], [8, 147.5], [29.6, 159.4]] },
   { pts: [[86, 129], [86, 147.5], [64.4, 159.4]] },
-  { pts: [[41, 3.5], [41, 40]] },
+  { pts: [[41, 15.5], [41, 40]] },
   ...[49.2, 56.8, 64.4].map(x => ({ pts: [[x, 15.5], [x, 22]] })),
   ...[12, 19.3, 26.6, 33.9].map(x => ({ pts: [[x, 14.5], [x, 20.5]] })),
 ];
@@ -35,9 +35,9 @@ export const bumpers = [
   { id: 'bump2', x: 65.7, y: 36, r: 4.3, g: 'attack' },
   { id: 'bump3', x: 58.5, y: 49, r: 4.3, g: 'attack' },
   { id: 'bump4', x: 79, y: 41, r: 4.3, g: 'attack' },
-  { id: 'bump5', x: 17, y: 31, r: 3.8, g: 'launch' },
-  { id: 'bump6', x: 31, y: 31, r: 3.8, g: 'launch' },
-  { id: 'bump7', x: 24, y: 41, r: 3.8, g: 'launch' },
+  { id: 'bump5', x: 13.9, y: 31, r: 4.3, g: 'launch' },
+  { id: 'bump6', x: 31.1, y: 31, r: 4.3, g: 'launch' },
+  { id: 'bump7', x: 22.5, y: 42, r: 4.3, g: 'launch' },
 ];
 
 // Zielbank: drei Ziele auf der Strecke P→Q, um `off` Richtung `ref` versetzt
@@ -156,7 +156,7 @@ lamp('rfRamp', 31, 96.5, '^', 'r', 1.9); lamp('bonus', 88.4, 71, '^', 'y', 1.6);
 lamp('again', 47, 157, 'o', 'o', 2); lamp('replay', 47, 151.5, 'o', 'g', 1.5);
 // Missionspfeile
 const G = (id, x, y, rot = 0) => lamp('go_' + id, x, y, '^', 'g', 1.8, rot);
-G('ramp', 31, 101); G('mis', 43.5, 91.5); G('hyper', 61.7, 97.3); G('attack', 53.5, 65); G('launch', 24, 47.3);
+G('ramp', 31, 101); G('mis', 43.5, 91.5); G('hyper', 61.7, 97.3); G('attack', 53.5, 65); G('launch', 23.6, 48.8);
 G('black', 34.5, 54.6); G('warp', 44, 58.5, -30); G('flagL', 5.3, 110); G('flagR', 88.4, 101); G('worm', 70, 93); G('wormY', 13.1, 101); G('wormR', 72, 97, 0);
 G('wormG', 80.6, 22.5, -100); G('in', 53, 12.2, 180); G('ll', 23, 11.7, 180); G('outL', 4.8, 131.6, 180); G('outR', 89.4, 131.6, 180);
 G('boost', 25.6, 97.6, -40); G('medal', 73.4, 99.4, 40); G('mult', 47.5, 28, -90); G('hazL', 10, 115, -90); G('hazR', 84.5, 115, 90); G('fuelT', 86.5, 48, 90); G('fuel6', 5.3, 56); G('bump4', 79, 48.5);

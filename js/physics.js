@@ -99,14 +99,14 @@ export class World {
       else if (s.target && v > 14) { if (s.drop) s.on = false; this.emit('target', s.target); }
       else if (v > 30) this.emit('wall', v);
     }
-    // Wer zu lange oben zwischen den Bumpern pendelt, bekommt schwächere Stöße und fällt heraus
-    if (b.x > 42 && b.y < 62) b.top = (b.top || 0) + dt; else if (b.y > 66) b.top = 0; const weak = b.top > 5;
+    // Wer zu lange oben zwischen den Bumpern pendelt, bekommt ab 4 s immer schwächere Stöße (ab 8 s keine) und fällt heraus
+    if (b.y < 50 || b.x > 42 && b.y < 62) b.top = (b.top || 0) + dt; else if (b.y > 66) b.top = 0; const power = Math.min(1, Math.max(0, (8 - (b.top || 0)) / 4));
     for (const c of this.bumpers) {
       const nx = b.x - c.x, ny = b.y - c.y, R = T.BALL_R + c.r, d2 = nx * nx + ny * ny;
       if (d2 >= R * R) continue;
-      const l = Math.sqrt(d2) || 1, v = this.bounce(b, nx, ny, l, R, weak ? .3 : .6, 0, 0);
+      const l = Math.sqrt(d2) || 1, v = this.bounce(b, nx, ny, l, R, power < 1 ? .15 + .3 * power : .6, 0, 0);
       if (v > 2 && !this.dead) {
-        const vn = (b.vx * nx + b.vy * ny) / l, want = weak ? 45 : 125;
+        const vn = (b.vx * nx + b.vy * ny) / l, want = 125 * power;
         if (vn < want) { b.vx += nx / l * (want - vn); b.vy += ny / l * (want - vn); }
         const a = rnd(.12), x = b.vx; b.vx = x * Math.cos(a) - b.vy * Math.sin(a); b.vy = x * Math.sin(a) + b.vy * Math.cos(a);
         c.hit = this.t; this.emit('bumper', c.id);
