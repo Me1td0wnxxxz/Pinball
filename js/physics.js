@@ -1,0 +1,152 @@
+import * as T from './table.js';
+export const GRAV = 150, DT = 1 / 1000;
+const rnd = a => (Math.random() * 2 - 1) * a;
+
+export class World {
+  constructor(emit) {
+    this.emit = emit; this.t = 0; this.segs = [];
+    const poly = (pts, closed, o) => {
+      for (let i = 0; i < pts.length - (closed ? 0 : 1); i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; this.seg(a, b, o); }
+    };
+    T.walls.forEach(w => poly(w.pts, false, { w: .5, e: .38 }));
+    T.islands.forEach(p => poly(p, true, { w: .3, e: .38 }));
+    T.slings.forEach(s => {
+      const [a, b, c] = s.pts;
+      this.seg(a, b, { w: .6, e: .4 }); this.seg(b, c, { w: .6, e: .3 });
+      this.seg(a, c, { w: .6, e: .5, sling: s.id });
+    });
+    // Einbahn: aus dem Tisch kommt keine Kugel zurück in den Startkanal
+    this.seg([60, 3], [60, 9.2], { w: .3, e: .3, oneWay: 1 });
+    this.targets = {};
+    T.targets.forEach(t => { this.targets[t.id] = this.seg([t.ax, t.ay], [t.bx, t.by], { w: .45, e: .45, target: t.id, drop: t.drop, on: true }); });
+    this.bumpers = T.bumpers.map(b => ({ ...b, hit: 0 }));
+    this.spin = T.spinners.map(s => ({ ...s, a: 0, w: 0 }));
+    this.flip = T.flippers.map(f => ({ ...f, a: T.FL_REST, w: 0, on: false }));
+    this.holes = Object.fromEntries(T.holes.map(h => [h.id, { ...h, active: h.id !== 'well' }]));
+    this.inside = {}; this.kick = { kickL: true, kickR: true }; this.block = false; this.dead = false;
+    this.ball = null; this.pull = 0;
+  }
+  seg(a, b, o) {
+    const s = { ax: a[0], ay: a[1], bx: b[0], by: b[1], on: true, ...o };
+    s.dx = s.bx - s.ax; s.dy = s.by - s.ay; s.l2 = s.dx * s.dx + s.dy * s.dy || 1e-9;
+    const m = T.BALL_R + s.w + .1;
+    s.x0 = Math.min(s.ax, s.bx) - m; s.x1 = Math.max(s.ax, s.bx) + m; s.y0 = Math.min(s.ay, s.by) - m; s.y1 = Math.max(s.ay, s.by) + m;
+    this.segs.push(s); return s;
+  }
+  feed() { this.ball = { x: 95.7, y: 168, z: 0, vx: 0, vy: 0, mode: 'lane', s: 0, v: 0, still: 0 }; this.inside = {}; }
+  // p 0..1: die Steighöhe wächst linear, dadurch ist der Skill Shot gut dosierbar
+  plunge(p) {
+    const b = this.ball; if (!b || b.mode !== 'lane') return;
+    b.mode = 'launch'; b.s = 0; b.v = Math.sqrt(2 * GRAV * (60 + p * 116)); b.gates = 0; b.passed = false;
+    this.emit('launch', p);
+  }
+  free(x, y, vx, vy) { Object.assign(this.ball, { mode: 'free', x, y, z: 0, vx, vy, still: 0 }); }
+  release(id, delay) { const b = this.ball; if (b && b.mode === 'held') { b.outAt = this.t + delay; b.hole = id; } }
+  nudge(x, y) { const b = this.ball; if (b && b.mode === 'free') { b.vx += x; b.vy += y; } }
+
+  step() {
+    const dt = DT; this.t += dt;
+    for (const f of this.flip) {
+      const goal = f.on && !this.dead ? T.FL_UP : T.FL_REST, sp = goal < f.a ? -19 : 13;
+      const na = goal < f.a ? Math.max(goal, f.a + sp * dt) : goal > f.a ? Math.min(goal, f.a + sp * dt) : f.a;
+      f.w = (na - f.a) / dt; f.a = na;
+    }
+    for (const s of this.spin) if (s.w) {
+      const n = Math.floor(s.a / Math.PI); s.a += s.w * dt; s.w *= 1 - 1.1 * dt;
+      if (Math.floor(s.a / Math.PI) !== n) this.emit('spin', s.id);
+      if (Math.abs(s.w) < 1.5) { s.w = 0; this.emit('spinStop', s.id); }
+    }
+    const b = this.ball; if (!b) return;
+    if (b.mode === 'free') this.freeStep(b, dt);
+    else if (b.mode === 'launch') this.launchStep(b, dt);
+    else if (b.mode === 'ramp') this.rampStep(b, dt);
+    else if (b.mode === 'held' && b.outAt && this.t >= b.outAt) {
+      const h = this.holes[b.hole]; b.outAt = 0; b.last = h.id; b.lastT = this.t;
+      this.free(h.x, h.y, h.out[0] + rnd(9), h.out[1] + rnd(9)); this.emit('eject', h.id);
+    }
+  }
+  launchStep(b, dt) {
+    const p = T.railAt(T.launch, b.s); b.v += GRAV * p.dy * dt; b.s += b.v * dt;
+    const q = T.railAt(T.launch, b.s); b.x = q.x; b.y = q.y; b.z = 0; b.vx = q.dx * b.v; b.vy = q.dy * b.v;
+    if (b.v > 0) {
+      if (q.y < T.CHUTE_EXIT_Y) b.passed = true;
+      while (b.gates < 6 && q.y < T.SKILL_Y[b.gates]) this.emit('gate', b.gates++);
+      if (b.s >= T.launch.len) { this.free(57.4, 6.3, -Math.min(130, b.v), 0); this.emit('deployed', b.gates); }
+    } else if (b.passed && q.y >= T.CHUTE_EXIT_Y) { this.free(89.8, T.CHUTE_EXIT_Y - 1, -75 + rnd(12), -30); this.emit('deployed', b.gates); }
+    else if (b.s <= 0) { b.mode = 'lane'; b.s = 0; b.v = 0; b.x = 95.7; b.y = 168; this.emit('back'); }
+  }
+  rampStep(b, dt) {
+    const p = T.railAt(T.ramp, b.s); b.v += GRAV * .8 * p.dy * dt; b.v *= 1 - .12 * dt; b.s += b.v * dt;
+    const q = T.railAt(T.ramp, b.s); b.x = q.x; b.y = q.y; b.z = q.z; b.vx = q.dx * b.v; b.vy = q.dy * b.v;
+    if (b.s >= T.ramp.len) { this.free(q.x, q.y, 25 + rnd(20), 10); this.emit('ramp'); }
+    else if (b.s <= 0) { this.free(31, 91.6, rnd(4), Math.max(15, -b.v)); }
+  }
+  freeStep(b, dt) {
+    b.vy += GRAV * dt; const d = 1 - .10 * dt; b.vx *= d; b.vy *= d;
+    const sp = Math.hypot(b.vx, b.vy); if (sp > 480) { b.vx *= 480 / sp; b.vy *= 480 / sp; }
+    const py = b.y; b.x += b.vx * dt; b.y += b.vy * dt;
+    for (const s of this.segs) {
+      if (!s.on || b.x < s.x0 || b.x > s.x1 || b.y < s.y0 || b.y > s.y1) continue;
+      if (s.oneWay && (b.vx <= 0 || b.x > s.ax)) continue;
+      let t = ((b.x - s.ax) * s.dx + (b.y - s.ay) * s.dy) / s.l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const nx = b.x - s.ax - s.dx * t, ny = b.y - s.ay - s.dy * t, R = T.BALL_R + s.w, d2 = nx * nx + ny * ny;
+      if (d2 >= R * R || d2 < 1e-9) continue;
+      const v = this.bounce(b, nx, ny, Math.sqrt(d2), R, s.e, 0, 0);
+      if (s.sling && v > 28 && t > .06 && t < .94 && !this.dead) { const l = Math.sqrt(d2); b.vx += nx / l * 95; b.vy += ny / l * 95; this.emit('sling', s.sling); }
+      else if (s.target && v > 14) { if (s.drop) s.on = false; this.emit('target', s.target); }
+      else if (v > 30) this.emit('wall', v);
+    }
+    for (const c of this.bumpers) {
+      const nx = b.x - c.x, ny = b.y - c.y, R = T.BALL_R + c.r, d2 = nx * nx + ny * ny;
+      if (d2 >= R * R) continue;
+      const l = Math.sqrt(d2) || 1, v = this.bounce(b, nx, ny, l, R, .6, 0, 0);
+      if (v > 2 && !this.dead) {
+        const vn = (b.vx * nx + b.vy * ny) / l, want = 125;
+        if (vn < want) { b.vx += nx / l * (want - vn); b.vy += ny / l * (want - vn); }
+        const a = rnd(.12), x = b.vx; b.vx = x * Math.cos(a) - b.vy * Math.sin(a); b.vy = x * Math.sin(a) + b.vy * Math.cos(a);
+        c.hit = this.t; this.emit('bumper', c.id);
+      }
+    }
+    if (this.block) {
+      const c = T.blocker, nx = b.x - c.x, ny = b.y - c.y, R = T.BALL_R + c.r, l = Math.hypot(nx, ny);
+      if (l < R && l) { this.bounce(b, nx, ny, l, R, .5, 0, 0); b.vx += nx / l * 60; b.vy = Math.min(b.vy, -130); this.emit('block'); }
+    }
+    for (const f of this.flip) {
+      const cx = Math.cos(f.a) * f.dir, sy = Math.sin(f.a);
+      let t = (b.x - f.x) * cx + (b.y - f.y) * sy; t = t < 0 ? 0 : t > f.len ? f.len : t;
+      const px = cx * t, py2 = sy * t, nx = b.x - f.x - px, ny = b.y - f.y - py2, R = T.BALL_R + f.r + .5 * (1 - t / f.len), l = Math.hypot(nx, ny);
+      if (l >= R || !l) continue;
+      const w = f.w * f.dir;
+      this.bounce(b, nx, ny, l, R, f.w ? .42 : .3, -w * py2, w * px);
+    }
+    // Kontakte
+    for (const r of T.rolls) this.zone('r' + r.id, b, r, r.r, () => this.emit('roll', r.id));
+    for (const s of this.spin) if ((py - s.y) * (b.y - s.y) < 0 && Math.abs(b.x - s.x) < s.hw) { s.w = -b.vy * .28; s.a += .01; this.emit('flag', s.id); }
+    for (const id in this.holes) {
+      const h = this.holes[id]; if (!h.active) continue;
+      const dx = h.x - b.x, dy = h.y - b.y, l = Math.hypot(dx, dy) || 1;
+      if (b.last === id && this.t - b.lastT < .9) continue;
+      if (h.pull && l < h.pull) { const a = 900 * (1 - l / h.pull) + 160; b.vx += dx / l * a * dt; b.vy += dy / l * a * dt; b.vx *= 1 - 1.5 * dt; b.vy *= 1 - 1.5 * dt; }
+      if (l < h.r && (!h.vmax || Math.hypot(b.vx, b.vy) < h.vmax)) { Object.assign(b, { mode: 'held', x: h.x, y: h.y, z: -1.4, vx: 0, vy: 0, outAt: 0, hole: id }); this.emit('hole', id); return; }
+    }
+    const I = T.RAMP_IN;
+    if (b.vy < -20 && py >= I.y && b.y < I.y && b.x > I.x0 - 1 && b.x < I.x1 + 1) { b.mode = 'ramp'; b.s = 0; b.v = Math.hypot(b.vx, b.vy); this.emit('rampIn'); return; }
+    if (!this.dead) for (const k of T.kickers) if (this.kick[k.id] && Math.abs(b.x - k.x) < 4.2 && b.y > k.y && b.y < k.y + 6) {
+      b.x = k.x; b.y = k.y; b.vx = rnd(3); b.vy = -(265 + Math.random() * 45); this.kick[k.id] = false; this.emit('kicker', k.id);
+    }
+    if (b.y > 177 || b.x < -3 || b.x > 103 || b.y < -3 || !(b.x === b.x)) { this.ball = null; this.emit('drain'); return; }
+    // Festsitzende Kugel löst sich von selbst (nicht, wenn sie absichtlich auf dem Flipper gehalten wird)
+    if (sp < 6 && !this.flip.some(f => f.on)) { b.still += dt; if (b.still > 2.5) { b.still = 0; b.vx += rnd(70); b.vy -= 60; this.emit('unstick', [b.x, b.y]); } } else if (sp > 12) b.still = 0;
+  }
+  // Rückgabe: Aufprallgeschwindigkeit entlang der Normalen
+  bounce(b, nx, ny, l, R, e, ux, uy) {
+    nx /= l; ny /= l; b.x += nx * (R - l); b.y += ny * (R - l);
+    const rx = b.vx - ux, ry = b.vy - uy, vn = rx * nx + ry * ny; if (vn >= 0) return 0;
+    const k = -vn < 8 ? 0 : e, tx = -ny, ty = nx, vt = rx * tx + ry * ty, fr = .015 * -vn * Math.sign(vt), nt = Math.abs(fr) > Math.abs(vt) ? 0 : vt - fr;
+    b.vx = ux + tx * nt - nx * vn * k; b.vy = uy + ty * nt - ny * vn * k; return -vn;
+  }
+  zone(k, b, c, r, fn) {
+    const i = (b.x - c.x) ** 2 + (b.y - c.y) ** 2 < r * r;
+    if (i && !this.inside[k]) { this.inside[k] = 1; fn(); } else if (!i && this.inside[k]) this.inside[k] = 0;
+  }
+}
