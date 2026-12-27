@@ -6,7 +6,7 @@ let bad = 0;
 (async () => {
   await new Promise(r => srv.listen(0, r)); const url = `http://localhost:${srv.address().port}/`, b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const T = async (name, o, f) => {
-    const c = await b.newContext({ viewport: { width: 390, height: 700 }, serviceWorkers: 'block', ...o }); c.setDefaultTimeout(9000); const p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+    const c = await b.newContext({ viewport: { width: 390, height: 700 }, serviceWorkers: 'block', ...o }); c.setDefaultTimeout(9000); /* nie die echte Datenbank anfassen */ await c.route('**/js/config.js', r => r.fulfill({ contentType: 'text/javascript', body: "export const SUPABASE_URL='',SUPABASE_KEY='';" })); const p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
     const open = async () => { await p.goto(url); await p.waitForFunction(() => window.ready, null, { timeout: 25000 }); if (!/Layout|WebGL|Laufzeit|gut/.test(name)) await p.evaluate(() => { view.r.render = () => {}; }); };
     try { await f(p, open, c); assert.deepEqual(errs, []); console.log('ok  ', name); } catch (e) { bad++; console.log('FAIL', name, '–', e.message.split('\n').slice(0, 6).join(' | ')); } await c.close();
   };
