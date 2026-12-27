@@ -141,10 +141,10 @@ $('missions').innerHTML = [['Kadett', 0], ['Fähnrich, Leutnant', 1], ['Captain,
 const cache = {}, txt = (id, v) => { if (cache[id] !== v) { cache[id] = v; $(id).textContent = v; } };
 function hud() {
   if (infoEnd && now() > infoEnd) { infoEnd = 0; $('info').textContent = ''; } const p = G.p; if (!p) return;
-  shown += (p.score - shown) * .25; if (Math.abs(p.score - shown) < 5) shown = p.score; const sc = String(Math.round(shown)); txt('score', sc); if (cache.len !== sc.length) { cache.len = sc.length; $('score').parentNode.style.setProperty('--n', Math.max(10, sc.length)); } txt('mission', G.mText); txt('rank', RANKS[p.rank - 1]); txt('mult', '×' + [1, 2, 3, 5, 10][G.s.mult]);
+  shown += (p.score - shown) * .25; if (Math.abs(p.score - shown) < 5) shown = p.score; const sc = String(Math.round(shown)); if (cache.score !== sc) { cache.score = sc; $('score').dataset.v = sc; $('score').setAttribute('aria-label', fmt(shown) + ' Punkte'); } if (cache.len !== sc.length) { cache.len = sc.length; $('score').parentNode.style.setProperty('--n', Math.max(10, sc.length)); } txt('mission', G.mText); txt('rank', RANKS[p.rank - 1]); txt('mult', '×' + [1, 2, 3, 5, 10][G.s.mult]);
   txt('balls', G.over ? '–' : `${Math.min(3, 4 - p.balls)}/3${p.extra ? ' +' + p.extra : ''}`); const f = G.s.fuel; if (cache.f !== f) { cache.f = f; $('fuel').style.width = f / 11 * 100 + '%'; $('fuel').className = f < 3 ? 'low' : ''; }
   const k = G.players.length > 1 ? G.cur + ':' + G.players.map(p => p.score) : ''; if (cache.k !== k) { cache.k = k; $('players').innerHTML = k && G.players.map((q, i) => `<li class="${i === G.cur ? 'on' : ''}"><span>Spieler ${q.no}</span><span>${fmt(q.score)}</span></li>`).join(''); }
-  const L = inLane(); $('plunger').classList.toggle('off', !L); $('plunger').firstChild.style.transform = `scaleX(${pull()})`;
+  if (charge && pull() >= 1) pullEnd(); const L = inLane(); $('plunger').classList.toggle('off', !L); $('plunger').firstChild.style.transform = `scaleX(${pull()})`;
 }
 let prev = 0, acc = 0;
 function loop(ms) {

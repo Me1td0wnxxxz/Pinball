@@ -12,8 +12,8 @@ const mir = pts => pts.map(([x, y]) => [MX - x, y]);
 export const walls = [
   { pts: [[30, 183], [1.5, 167], [1.5, 13], ...arc(11, 13, 9.5, 180, 270, 8), [72, 3.5], ...arc(72, 30, 26.5, 270, 360, 18), [98.5, 178]], outer: true },
   { pts: [[60, 9.2], ...arc(72, 30, 20.8, 270, 360, 18), [92.8, 167], [64, 183]] },
-  { pts: [[9.6, 129], [9.6, 148.4], [29.6, 159.4]] },
-  { pts: mir([[9.6, 129], [9.6, 148.4], [29.6, 159.4]]) },
+  { pts: [[8, 129], [8, 147.5], [29.6, 159.4]] },
+  { pts: [[86, 129], [86, 147.5], [64.4, 159.4]] },
   { pts: [[41, 3.5], [41, 40]] },
   ...[49.2, 56.8, 64.4].map(x => ({ pts: [[x, 15.5], [x, 22]] })),
   ...[12, 19.3, 26.6, 33.9].map(x => ({ pts: [[x, 14.5], [x, 20.5]] })),
@@ -69,7 +69,7 @@ export const targets = [
 export const rolls = [
   { id: 'in1', x: 45.4, y: 19, r: 2.6 }, { id: 'in2', x: 53, y: 19, r: 2.6 }, { id: 'in3', x: 60.6, y: 19, r: 2.6 },
   { id: 'll1', x: 15.6, y: 17.5, r: 2.4 }, { id: 'll2', x: 23, y: 17.5, r: 2.4 }, { id: 'll3', x: 30.2, y: 17.5, r: 2.4 },
-  { id: 'outL', x: 5.5, y: 142, r: 3 }, { id: 'outR', x: 88.5, y: 142, r: 3 },
+  { id: 'outL', x: 4.8, y: 142, r: 2.8 }, { id: 'outR', x: 89.4, y: 142, r: 2.8 },
   { id: 'retL', x: 14, y: 140, r: 3 }, { id: 'retR', x: 80, y: 140, r: 3 },
   { id: 'bonus', x: 88.2, y: 78, r: 3.2 }, { id: 'warp', x: 43.5, y: 53, r: 4.5 },
   ...[1, 2, 3, 4, 5, 6].map(i => ({ id: 'fuel' + i, x: 5.3, y: 99 - (i - 1) * 7.4, r: 2.8 })),
@@ -95,7 +95,9 @@ export const flippers = [
 ];
 export const FL_REST = 28 * Math.PI / 180, FL_UP = -31 * Math.PI / 180;
 
-export const kickers = [{ id: 'kickL', x: 5.5, y: 160 }, { id: 'kickR', x: 88.8, y: 160 }];
+export const kickers = [{ id: 'kickL', x: 4.8, y: 160 }, { id: 'kickR', x: 89.4, y: 160 }];
+// Klappen über den Außenbahnen: a = Drehpunkt an der Wand, b = Spitze am Bahnteiler. Zu: Kugel rollt in die Rücklaufbahn.
+export const flaps = [{ id: 'L', a: [1.9, 122.6], b: [7.8, 128.4] }, { id: 'R', a: [92.4, 122.6], b: [86.2, 128.4] }];
 export const blocker = { x: 47, y: 172, r: 1.7 };
 
 // Schienen: Kugel läuft eindimensional auf einem Pfad mit Höhe z
@@ -147,8 +149,8 @@ front('medal', 3).forEach((p, i) => lamp('medal' + i, ...p, 'o', 'w', 1.3));
 front('mult', 2.3).forEach((p, i) => lamp('mult' + i, ...p, 'o', 'p', 1));
 [['bFlags', 'b'], ['bJack', 'r'], ['bBonus', 'y'], ['bHold', 'g']].forEach(([id, c], i) => lamp(id, 16.6 + i * 2.6, 107.2, 'o', c, 1));
 lamp('wormY', 13.1, 96.5, '^', 'y', 1.6); lamp('wormR', 69.9, 88.6, '^', 'r', 1.6); lamp('wormG', 80.6, 27, '^', 'g', 1.5, -90);
-lamp('kickL', 5.5, 152, '^', 'g', 1.9); lamp('kickR', 88.5, 152, '^', 'g', 1.9);
-lamp('xL', 5.5, 135.5, 'o', 'r', 1.5); lamp('xR', 88.5, 135.5, 'o', 'r', 1.5);
+lamp('kickL', 4.8, 152, '^', 'g', 1.9); lamp('kickR', 89.4, 152, '^', 'g', 1.9);
+lamp('xL', 4.8, 135.5, 'o', 'r', 1.5); lamp('xR', 89.4, 135.5, 'o', 'r', 1.5);
 lamp('retL', 14, 134.5, 'o', 'y', 1.4); lamp('retR', 80, 134.5, 'o', 'y', 1.4);
 lamp('rfRamp', 31, 96.5, '^', 'r', 1.9); lamp('bonus', 88.4, 71, '^', 'y', 1.6);
 lamp('again', 47, 157, 'o', 'o', 2); lamp('replay', 47, 151.5, 'o', 'g', 1.5);
@@ -156,5 +158,5 @@ lamp('again', 47, 157, 'o', 'o', 2); lamp('replay', 47, 151.5, 'o', 'g', 1.5);
 const G = (id, x, y, rot = 0) => lamp('go_' + id, x, y, '^', 'g', 1.8, rot);
 G('ramp', 31, 101); G('mis', 43.5, 91.5); G('hyper', 61.7, 97.3); G('attack', 53.5, 65); G('launch', 24, 47.3);
 G('black', 34.5, 54.6); G('warp', 44, 58.5, -30); G('flagL', 5.3, 110); G('flagR', 88.4, 101); G('worm', 70, 93); G('wormY', 13.1, 101); G('wormR', 72, 97, 0);
-G('wormG', 80.6, 22.5, -100); G('in', 53, 12.2, 180); G('ll', 23, 11.7, 180); G('outL', 5.5, 130.3, 180); G('outR', 88.5, 130.3, 180);
+G('wormG', 80.6, 22.5, -100); G('in', 53, 12.2, 180); G('ll', 23, 11.7, 180); G('outL', 4.8, 131.6, 180); G('outR', 89.4, 131.6, 180);
 G('boost', 25.6, 97.6, -40); G('medal', 73.4, 99.4, 40); G('mult', 47.5, 28, -90); G('hazL', 10, 115, -90); G('hazR', 84.5, 115, 90); G('fuelT', 86.5, 48, 90); G('fuel6', 5.3, 56); G('bump4', 79, 48.5);

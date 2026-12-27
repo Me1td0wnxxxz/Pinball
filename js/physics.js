@@ -17,12 +17,14 @@ export class World {
     });
     // Einbahn: aus dem Tisch kommt keine Kugel zurück in den Startkanal
     this.seg([60, 3], [60, 9.2], { w: .3, e: .3, oneWay: 1 });
+    // Klappen wirken nur von oben: vom Katapult hochgeschossene Kugeln kommen immer durch
+    this.flaps = Object.fromEntries(T.flaps.map(f => { const s = this.seg(f.a, f.b, { w: .45, e: .3, flap: f.id, on: false }), l = Math.sqrt(s.l2), k = s.dx > 0 ? 1 : -1; s.nx = s.dy / l * k; s.ny = -s.dx / l * k; return [f.id, s]; }));
     this.targets = {};
     T.targets.forEach(t => { this.targets[t.id] = this.seg([t.ax, t.ay], [t.bx, t.by], { w: .45, e: .45, target: t.id, drop: t.drop, on: true }); });
     this.bumpers = T.bumpers.map(b => ({ ...b, hit: 0 }));
     this.spin = T.spinners.map(s => ({ ...s, a: 0, w: 0 }));
     this.flip = T.flippers.map(f => ({ ...f, a: T.FL_REST, w: 0, on: false }));
-    this.holes = Object.fromEntries(T.holes.map(h => [h.id, { ...h, active: h.id !== 'well' }]));
+    this.holes = Object.fromEntries(T.holes.map(h => [h.id, { ...h, active: h.id !== 'well', lock: 0 }]));
     this.inside = {}; this.kick = { kickL: true, kickR: true }; this.block = false; this.dead = false;
     this.ball = null; this.pull = 0;
   }
@@ -88,6 +90,7 @@ export class World {
     for (const s of this.segs) {
       if (!s.on || b.x < s.x0 || b.x > s.x1 || b.y < s.y0 || b.y > s.y1) continue;
       if (s.oneWay && (b.vx <= 0 || b.x > s.ax)) continue;
+      if (s.flap && (b.x - s.ax) * s.nx + (b.y - s.ay) * s.ny < 0) continue;
       let t = ((b.x - s.ax) * s.dx + (b.y - s.ay) * s.dy) / s.l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
       const nx = b.x - s.ax - s.dx * t, ny = b.y - s.ay - s.dy * t, R = T.BALL_R + s.w, d2 = nx * nx + ny * ny;
       if (d2 >= R * R || d2 < 1e-9) continue;
@@ -96,12 +99,14 @@ export class World {
       else if (s.target && v > 14) { if (s.drop) s.on = false; this.emit('target', s.target); }
       else if (v > 30) this.emit('wall', v);
     }
+    // Wer zu lange oben zwischen den Bumpern pendelt, bekommt schwächere Stöße und fällt heraus
+    if (b.x > 42 && b.y < 62) b.top = (b.top || 0) + dt; else if (b.y > 66) b.top = 0; const weak = b.top > 5;
     for (const c of this.bumpers) {
       const nx = b.x - c.x, ny = b.y - c.y, R = T.BALL_R + c.r, d2 = nx * nx + ny * ny;
       if (d2 >= R * R) continue;
-      const l = Math.sqrt(d2) || 1, v = this.bounce(b, nx, ny, l, R, .6, 0, 0);
+      const l = Math.sqrt(d2) || 1, v = this.bounce(b, nx, ny, l, R, weak ? .3 : .6, 0, 0);
       if (v > 2 && !this.dead) {
-        const vn = (b.vx * nx + b.vy * ny) / l, want = 125;
+        const vn = (b.vx * nx + b.vy * ny) / l, want = weak ? 45 : 125;
         if (vn < want) { b.vx += nx / l * (want - vn); b.vy += ny / l * (want - vn); }
         const a = rnd(.12), x = b.vx; b.vx = x * Math.cos(a) - b.vy * Math.sin(a); b.vy = x * Math.sin(a) + b.vy * Math.cos(a);
         c.hit = this.t; this.emit('bumper', c.id);
@@ -123,7 +128,7 @@ export class World {
     for (const r of T.rolls) this.zone('r' + r.id, b, r, r.r, () => this.emit('roll', r.id));
     for (const s of this.spin) if ((py - s.y) * (b.y - s.y) < 0 && Math.abs(b.x - s.x) < s.hw) { s.w = -b.vy * .28; s.a += .01; this.emit('flag', s.id); }
     for (const id in this.holes) {
-      const h = this.holes[id]; if (!h.active) continue;
+      const h = this.holes[id]; if (!h.active || this.t < h.lock) continue;
       const dx = h.x - b.x, dy = h.y - b.y, l = Math.hypot(dx, dy) || 1;
       if (b.last === id && this.t - b.lastT < .9) continue;
       if (h.pull && l < h.pull) { const a = 900 * (1 - l / h.pull) + 160; b.vx += dx / l * a * dt; b.vy += dy / l * a * dt; b.vx *= 1 - 1.5 * dt; b.vy *= 1 - 1.5 * dt; }
@@ -131,7 +136,7 @@ export class World {
     }
     const I = T.RAMP_IN;
     if (b.vy < -20 && py >= I.y && b.y < I.y && b.x > I.x0 - 1 && b.x < I.x1 + 1) { b.mode = 'ramp'; b.s = 0; b.v = Math.hypot(b.vx, b.vy); this.emit('rampIn'); return; }
-    if (!this.dead) for (const k of T.kickers) if (this.kick[k.id] && Math.abs(b.x - k.x) < 4.2 && b.y > k.y && b.y < k.y + 6) {
+    if (!this.dead) for (const k of T.kickers) if (this.kick[k.id] && Math.abs(b.x - k.x) < 3.8 && b.y > k.y && b.y < k.y + 6) {
       b.x = k.x; b.y = k.y; b.vx = rnd(3); b.vy = -(265 + Math.random() * 45); this.kick[k.id] = false; this.emit('kicker', k.id);
     }
     if (b.y > 177 || b.x < -3 || b.x > 103 || b.y < -3 || !(b.x === b.x)) { this.ball = null; this.emit('drain'); return; }

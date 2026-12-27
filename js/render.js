@@ -61,6 +61,9 @@ export class View {
       const g = new THREE.Group(), o = { curveSegments: 14, bevelEnabled: true, bevelThickness: .25, bevelSize: .1, bevelSegments: 2 }, body = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { ...o, depth: 2.4 }).rotateX(-Math.PI / 2), this.std(0xffb056, { roughness: .3, emissive: 0xff7f20, emissiveIntensity: .18 })); body.position.y = .7; g.add(body);
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, .6, 20), metal); cap.position.y = 3.6; g.add(cap); g.position.set(X(f.x), 0, Z(f.y)); S.add(g); return g;
     });
+    // Klappen: grün = zu, gelb blinkend = öffnet gleich, rot = offen
+    this.flapM = T.flaps.map(f => { const L = Math.hypot(f.b[0] - f.a[0], f.b[1] - f.a[1]), m = this.std(0x52e86b, { emissive: 0x52e86b, emissiveIntensity: .7 }), g = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(L, 3.6, .9), m); b.position.set(L / 2, 2.2, 0); g.add(b); const pin = new THREE.Mesh(new THREE.CylinderGeometry(.8, .8, 5, 14), metal); pin.position.y = 2.5; g.add(pin); g.position.set(X(f.a[0]), 0, Z(f.a[1])); S.add(g);
+      return { g, m, id: f.id, shut: -Math.atan2(f.b[1] - f.a[1], f.b[0] - f.a[0]), open: -Math.PI / 2, a: 0 }; });
     // Startrampe: gläsernes Band mit Metallholmen
     const P = T.ramp.P, pos = [], idx = [], L = [], Rr = [], hw = 3.3; P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * hw, ny = dx / l * hw, y = p[2] + .15; pos.push(X(p[0] + nx), y, Z(p[1] + ny), X(p[0] - nx), y, Z(p[1] - ny)); L.push(new V3(X(p[0] + nx), y + 1.6, Z(p[1] + ny))); Rr.push(new V3(X(p[0] - nx), y + 1.6, Z(p[1] - ny))); if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } });
     const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setIndex(idx); rg.computeVertexNormals();
@@ -106,8 +109,9 @@ export class View {
     this.ball.visible = this.blob.visible = !!b; if (b) { const y = T.BALL_R + b.z; this.ball.position.set(X(b.x), y, Z(b.y)); this.blob.position.set(X(b.x) + .8, Math.max(.12, b.z + .25), Z(b.y) + .5); this.blob.visible = b.mode !== 'held'; }
     this.flip.forEach((g, i) => { const a = w.flip[i].a; g.rotation.y = i ? Math.PI + a : -a; });
     this.bump.forEach(o => { const v = LV[G.s ? (o.a ? G.s.upA : G.s.upL) : 0], h = Math.max(0, 1 - (w.t - o.b0(w)) / .16); o.cap.color.setHex(v); o.cap.emissive.setHex(v); o.cap.emissiveIntensity = .55 + h * 2.4; o.ring.position.y = 3.6 - h * 2; });
+    for (const f of this.flapM) { const s = w.flaps[f.id]; f.a += ((s.on ? 1 : 0) - f.a) * Math.min(1, dt * 16); f.g.rotation.y = f.open + (f.shut - f.open) * f.a; const c = !s.on ? 0xff4436 : s.warn && Math.sin(w.t * 18) > 0 ? 0xffd23f : 0x52e86b; f.m.color.setHex(c); f.m.emissive.setHex(c); }
     for (const k of this.tg) { k.h = Math.max(0, k.h - dt * 4); const up = w.targets[k.t.id].on ? 2.2 : -2.1; k.o.position.y += (up - k.o.position.y) * Math.min(1, dt * 22); k.m.emissiveIntensity = .28 + k.h * 2; }
-    this.fl.forEach((o, i) => { o.rotation.x = w.spin[i].a; }); for (const id in this.holeM) { const on = id !== 'well' || w.holes.well.active, m = this.holeM[id]; m.s.visible = on; m.s.rotation.y -= dt * 3; m.ring.material.emissiveIntensity = on ? .7 : .1; }
+    this.fl.forEach((o, i) => { o.rotation.x = w.spin[i].a; }); for (const id in this.holeM) { const on = (id !== 'well' || w.holes.well.active) && w.t >= w.holes[id].lock, m = this.holeM[id]; m.s.visible = on; m.s.rotation.y -= dt * 3; m.ring.material.emissiveIntensity = on ? .7 : .1; }
     this.block.visible = w.block; if (w.block) this.block.position.y = 2; const p = b && b.mode === 'lane' ? pull * 5 : 0; this.rod.position.z = Z(177.2) + p; this.knob.position.z = Z(170.4) + p; if (p && b) this.ball.position.z += 0;
     // Lampen: weich nachglimmend
     this.party = Math.max(0, (this.party || 0) - dt); const col = new THREE.Color(), bl = Math.sin(t * 13) > -.2; T.lamps.forEach((l, i) => {

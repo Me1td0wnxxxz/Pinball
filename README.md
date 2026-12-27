@@ -45,6 +45,7 @@ Ohne Eintrag bleibt es bei der Liste auf dem Gerät. Die Tabelle ist per Row Lev
 
 ```sh
 node tests/sim.mjs 30     # Bot spielt 30 Partien: nichts hängt, jedes Element ist erreichbar
+node tests/flow.mjs 20    # Spielfluss: Ballzeit, Verlustwege, Schleifen
 node tests/shots.mjs      # Schusskarte der Flipper
 node tests/ui.cjs         # UI-Härtetest (braucht Playwright): Displaygrößen, defekter Speicher, Neuladen, Grafikverlust …
 ```

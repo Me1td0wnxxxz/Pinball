@@ -63,6 +63,7 @@ export class Game {
     const w = this.w;
     this.s = { upA: 0, upL: 0, upAt: 0, upLt: 0, mult: 0, multT: 0, medal: 0, medalT: 0, hyper: 0, hyperT: 0, jackOn: 0, bonusOn: 0, flags: 0, extra: 0, kickT: {}, dest: 0,
       warpLit: { retL: false, retR: false }, bonusLit: false, reflexRamp: 0, reflexHyper: 0, allLit: false, block: 0, save: 0, replay: false, fuel: 0, fuelT: 0, haz: {}, sel: null, selHits: 0 };
+    this.flapT = 0; this.flapHold = { L: 0, R: 0 }; w.flaps.L.on = w.flaps.R.on = true; w.flaps.L.warn = w.flaps.R.warn = false; w.holes.wormG.lock = 0;
     this.M = null; this.tilt = 0; this.tilted = false; w.dead = false; w.kick = { kickL: true, kickR: true }; w.block = false; w.holes.well.active = false;
     for (const id in w.targets) w.targets[id].on = true;
     if (!this.p.hold) this.p.bonus = 25000; this.p.hold = false; this.mText = 'Warte auf Start';
@@ -214,7 +215,7 @@ export class Game {
         this.add(1500); s.mult = Math.min(4, s.mult + 1); s.multT = this.t + 30; this.info(`Feldmultiplikator ×${MULT[s.mult]}`); U.sound('step'); this.raise(g);
       }
     } else if (g === 'fuelT') { this.add(750); if (this.spots(g, id)) this.refuel(11); }
-    else if (g === 'hazL' || g === 'hazR') { this.add(750); if (this.spots(g, id)) { const k = g === 'hazL' ? 'kickL' : 'kickR'; this.w.kick[k] = true; this.flash(k, 3, true); this.info('Rettungskatapult geladen'); } }
+    else if (g === 'hazL' || g === 'hazR') { this.add(750); if (this.spots(g, id)) { const k = g === 'hazL' ? 'kickL' : 'kickR'; this.w.kick[k] = true; this.flash(k, 3, true); this.flapHold[g.slice(-1)] = this.t + 30; this.info('Klappe zu, Rettungskatapult geladen'); } }
     else if (g === 'mis') {
       this.add(1000); this.spots(g, id);
       if (!this.M) {
@@ -260,6 +261,10 @@ export class Game {
     else {
       const n = WORM.indexOf(id) + 1; U.sound('warp'); this.info('Wurmloch');
       if (s.dest) { if (s.dest === n) { this.add(5000); this.setReplay(); } else { this.add(7500); out = WORM[s.dest - 1]; } s.dest = 0; } else this.add(2500);
+      // Alle drei sind verbunden: ohne gesetztes Ziel geht es zufällig zu einem der beiden anderen
+      if (out === id) { const o = WORM.filter(k => k !== id); out = o[Math.floor(Math.random() * o.length)]; }
+      // Grün liegt mitten im Bumperfeld und macht nach jeder Benutzung Pause, damit keine Schleife entsteht
+      if (id === 'wormG' || out === 'wormG') w.holes.wormG.lock = this.t + 10;
     }
     this.progress(id);
     if (out !== id) this.after(wait * .6, () => { const b = w.ball; if (b?.mode === 'held') { b.x = w.holes[out].x; b.y = w.holes[out].y; U.sound('warp'); } });
@@ -280,7 +285,7 @@ export class Game {
   nudge(dx, dy) {
     if (this.over || this.tilted || this.w.ball?.mode !== 'free') return;
     this.w.nudge(dx * 34, dy * 42); this.ui.shake(1, dx); this.ui.vib(25); this.ui.sound('nudge'); this.tilt += 1;
-    if (this.tilt > 3.2) { this.tilted = true; this.w.dead = true; this.M = null; this.mText = 'TILT'; this.info('TILT – Tisch gesperrt', 6); this.ui.sound('tilt'); this.ui.music(0); for (const k in this.L) this.set(k, 0); this.s.fuel = 0; }
+    if (this.tilt > 3.2) { this.tilted = true; this.w.dead = true; this.w.flaps.L.on = this.w.flaps.R.on = false; this.M = null; this.mText = 'TILT'; this.info('TILT – Tisch gesperrt', 6); this.ui.sound('tilt'); this.ui.music(0); for (const k in this.L) this.set(k, 0); this.s.fuel = 0; }
     else if (this.tilt > 2.1) this.info('Vorsicht – Tilt-Gefahr!');
   }
 
@@ -314,6 +319,12 @@ export class Game {
     if (s.mult && t > s.multT) { s.mult--; s.multT = t + 30; } if (s.medal && t > s.medalT) { s.medal--; s.medalT = t + 30; }
     if (s.hyper && t > s.hyperT) { s.hyper--; s.hyperT = t + 60; } if (s.upA && t > s.upAt) { s.upA--; s.upAt = t + 60; } if (s.upL && t > s.upLt) { s.upL--; s.upLt = t + 60; }
     if (s.block && t > s.block) { s.block = 0; this.w.block = false; }
+    // Klappen: nach dem Start 15 s zu, danach öffnen sie abwechselnd – nie beide gleichzeitig (außer die Mission verlangt es)
+    if (this.launched && this.w.ball) this.flapT += 16 * DT;
+    const wide = this.M?.id === 'doomsday' ? 14 : 7; for (const [k, off] of [['L', 0], ['R', 10]]) {
+      const f = this.w.flaps[k], c = this.flapT - 15, ph = (c + off) % 20, held = t < this.flapHold[k] && wide === 7, on = c < 0 || held || ph >= wide || (off && c < 10);
+      f.warn = on && !held && (c < 0 ? !off && c > -2 : ph > 18); if (f.on !== on) { f.on = on; this.ui.sound(on ? 'flapShut' : 'flapOpen'); }
+    }
     // Lampen, die direkt aus dem Zustand folgen (2 = blinkt)
     const L = this.L, st = (id, v) => { L[id].on = v === true || v === 1; if (v === 2) L[id].bl = t + .1; }, tm = u => u > t ? (u - t < 6 ? 2 : 1) : 0;
     for (let i = 0; i < 11; i++) st('fuel' + i, i < s.fuel ? (s.fuel < 3 ? 2 : 1) : 0);

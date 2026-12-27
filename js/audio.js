@@ -25,6 +25,7 @@ function noise(dur, freq, vol = .3, q = 1, type = 'bandpass', at = 0) {
 const seq = (notes, d, type, vol) => notes.forEach((n, i) => n && tone(n, n, d * 1.6, type, vol, i * d));
 const S = {
   flip: () => { noise(.05, 900, .5); tone(140, 70, .06, 'triangle', .4); }, flipOff: () => noise(.04, 500, .18),
+  flapShut: () => { noise(.05, 600, .35); tone(300, 420, .07, 'triangle', .2); }, flapOpen: () => tone(420, 240, .1, 'triangle', .2),
   wall: v => { const k = Math.min(1, v / 250); noise(.04, 1800, .05 + k * .2, 2); }, sling: () => { noise(.06, 1400, .5); tone(320, 120, .09, 'sawtooth', .16); },
   bump: l => { tone(240 + l * 70, 90, .13, 'square', .22); noise(.04, 2400, .25); }, target: () => tone(880, 1320, .09, 'square', .12), drop: () => { noise(.07, 700, .45); tone(660, 330, .1, 'square', .14); },
   spin: () => tone(1500, 1200, .025, 'square', .07), flag: () => noise(.08, 3000, .15), roll: n => tone(500 + (n || 1) * 90, 520 + (n || 1) * 90, .08, 'triangle', .28),

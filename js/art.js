@@ -27,7 +27,7 @@ export function paintField(scale) {
   // Bahnen
   const lane = (x, y, w, h, k) => { g.fillStyle = k; g.beginPath(); g.roundRect(x, y, w, h, 1.4); g.fill(); };
   lane(3, 58, 4.8, 44, 'rgba(6,3,24,.72)'); lane(94.2, 8, 3.2, 164, 'rgba(6,3,24,.72)'); lane(59, 72, 5.6, 24, 'rgba(6,3,24,.55)'); lane(67, 80, 5.8, 12, 'rgba(90,10,30,.6)'); lane(10.4, 88, 5.6, 11, 'rgba(110,80,0,.5)');
-  lane(3, 129, 5, 28, 'rgba(120,20,40,.55)'); lane(86, 129, 5, 28, 'rgba(120,20,40,.55)'); lane(11.2, 129, 5.6, 17, 'rgba(6,3,24,.5)'); lane(77.2, 129, 5.6, 17, 'rgba(6,3,24,.5)');
+  lane(2.4, 130, 4.8, 27, 'rgba(120,20,40,.55)'); lane(87, 130, 4.8, 27, 'rgba(120,20,40,.55)'); lane(11.2, 129, 5.6, 17, 'rgba(6,3,24,.5)'); lane(77.2, 129, 5.6, 17, 'rgba(6,3,24,.5)');
   // Bumpersockel
   T.bumpers.forEach(b => { g.fillStyle = 'rgba(6,3,24,.6)'; g.beginPath(); g.arc(b.x, b.y, b.r + 2, 0, 7); g.fill(); g.strokeStyle = b.g === 'attack' ? '#7de3e1' : '#ffb056'; g.lineWidth = .4; g.stroke(); });
   // Bodenstreifen Richtung Abfluss
