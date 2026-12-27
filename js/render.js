@@ -89,6 +89,8 @@ export class View {
   }
   celebrate() { for (let k = 0; k < 7; k++) this.spark(T.bumpers[k].id, 12); this.party = 2.5; }
   shake(a, x = 0) { if (this.calm) return; this.shakeA = Math.max(this.shakeA, a); this.shakeX = x; }
+  // Nach einem WebGL-Verlust: Schatten neu backen, Größe neu setzen
+  restore() { this.r.shadowMap.needsUpdate = true; this.resize(); }
   // Kamera so wählen, dass der ganze Tisch den Platz möglichst ausfüllt
   resize() {
     const w = this.cv.clientWidth, h = this.cv.clientHeight; if (!w || !h) return; this.w = w; this.h = h; this.r.setPixelRatio(this.pr); this.r.setSize(w, h, false);

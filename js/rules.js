@@ -56,6 +56,8 @@ export class Game {
     this.players = Array.from({ length: n }, (_, i) => ({ no: i + 1, score: 0, rank: 1, prog: 0, balls: 3, extra: 0, bonus: 25000, jackpot: 20000, hold: false }));
     this.cur = 0; this.over = false; this.timers = []; this.w.ball = null; this.w.dead = false; this.resetBall(); this.deploy();
   }
+  // Gesicherten Stand fortsetzen: neue Kugel, Punkte und Ränge bleiben
+  restore(d) { this.players = d.players.map(p => ({ ...p })); this.cur = d.cur; this.over = false; this.timers = []; this.w.ball = null; const { bonus, hold } = this.p; this.resetBall(); if (hold) this.p.bonus = bonus; this.deploy(); }
   resetBall() {
     for (const k in this.L) Object.assign(this.L[k], { on: false, bl: 0, off: 0 });
     const w = this.w;

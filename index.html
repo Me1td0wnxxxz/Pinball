@@ -18,31 +18,31 @@
     <h1 class="logo">Orbit <b>Cadet</b></h1>
     <div class="score"><span class="seg ghost" aria-hidden="true">8888888888</span><span class="seg" id="score">0</span></div>
     <dl class="facts"><div><dt>Kugel</dt><dd id="balls">–</dd></div><div><dt>Rang</dt><dd id="rank">–</dd></div><div><dt>Feld</dt><dd id="mult">×1</dd></div><div class="fuel"><dt>Tank</dt><dd><i id="fuel"></i></dd></div></dl>
-    <div class="screen"><p id="mission" aria-live="polite">Bereit</p><p id="info" aria-live="polite"></p></div>
-    <ol id="players"></ol>
+    <div class="screen"><p id="mission" aria-live="polite">Bereit</p><p id="info"></p></div>
+    <ol id="players" aria-label="Spielstände"></ol>
     <button id="menuBtn" aria-label="Pause und Menü"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
     <ul class="keys"><li><kbd>Y</kbd>/<kbd>←</kbd> linker Flipper</li><li><kbd>-</kbd>/<kbd>→</kbd> rechter Flipper</li><li><kbd>Leertaste</kbd> halten: Start</li><li><kbd>X</kbd> <kbd>.</kbd> <kbd>↑</kbd> stoßen</li><li><kbd>P</kbd> Pause</li></ul>
   </aside>
   <main id="stage"><canvas id="cv"></canvas><div id="big" aria-hidden="true"></div></main>
   <div id="pad">
-    <div class="nudge"><button data-n="-1,0" aria-label="Nach links stoßen"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button data-n="0,-1" aria-label="Nach oben stoßen"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button><button data-n="1,0" aria-label="Nach rechts stoßen"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
-    <button id="plunger"><i></i><span>Halten &amp; loslassen</span></button>
+    <div class="nudge"><button tabindex="-1" data-n="-1,0" aria-label="Nach links stoßen"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button tabindex="-1" data-n="0,-1" aria-label="Nach oben stoßen"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button><button tabindex="-1" data-n="1,0" aria-label="Nach rechts stoßen"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <button id="plunger" tabindex="-1"><i></i><span>Halten &amp; loslassen</span></button>
   </div>
 </div>
 
-<section id="menu" class="sheet">
-  <div class="card">
+<section id="menu" class="sheet" role="dialog" aria-modal="true" aria-label="Hauptmenü">
+  <div tabindex="-1" class="card">
     <h2 class="logo">Orbit <b>Cadet</b></h2>
     <p id="menuText">Missionen annehmen, Treibstoff halten, zum Flottenadmiral aufsteigen.</p>
     <button id="resume" class="main" hidden>Weiterspielen</button>
-    <button id="play" class="main">Spiel starten</button>
+    <button id="play" class="main" disabled>Lädt …</button>
     <fieldset id="count"><legend>Spieler</legend><label><input type="radio" name="n" value="1" checked><span>1</span></label><label><input type="radio" name="n" value="2"><span>2</span></label><label><input type="radio" name="n" value="3"><span>3</span></label><label><input type="radio" name="n" value="4"><span>4</span></label></fieldset>
     <div class="row"><label class="sw"><input type="checkbox" id="oSound" checked><span>Ton</span></label><label class="sw"><input type="checkbox" id="oMusic" checked><span>Musik</span></label><label class="sw"><input type="checkbox" id="oVib" checked><span>Vibration</span></label></div>
     <div class="row"><button id="bScores">Bestenliste</button><button id="bHelp">Anleitung</button><button id="bFull">Vollbild</button></div>
   </div>
 </section>
-<section id="scores" class="sheet" hidden><div class="card"><h2>Bestenliste</h2><form id="entry" hidden><label for="name">Neuer Bestwert! Dein Name</label><div class="row"><input id="name" maxlength="14" autocomplete="off"><button class="main">Eintragen</button></div></form><ol id="table"></ol><button data-close class="main">Zurück</button></div></section>
-<section id="help" class="sheet" hidden><div class="card wide"><h2>Anleitung</h2>
+<section id="scores" class="sheet" role="dialog" aria-modal="true" aria-label="Bestenliste" hidden><div tabindex="-1" class="card"><h2>Bestenliste</h2><form id="entry" hidden><label for="name">Neuer Bestwert! Dein Name</label><div class="row"><input id="name" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button class="main">Eintragen</button></div></form><ol id="table"></ol><button data-close class="main">Zurück</button></div></section>
+<section id="help" class="sheet" role="dialog" aria-modal="true" aria-label="Anleitung" hidden><div tabindex="-1" class="card wide"><h2>Anleitung</h2>
   <h3>Steuerung</h3>
   <p><b>Handy:</b> linke oder rechte Bildhälfte tippen bewegt den jeweiligen Flipper. Startknopf halten und loslassen schießt die Kugel ab. Mit den Pfeilen stößt du den Tisch an. Zu oft heißt Tilt.</p>
   <p><b>Tastatur:</b> Es gilt die Tastenposition von XP. Das <kbd>Z</kbd> liegt auf deutschen Tastaturen auf <kbd>Y</kbd>, der rechte Flipper auf <kbd>-</kbd>. Pfeiltasten und Umschalttasten gehen auch.</p>
@@ -53,6 +53,11 @@
   <h3>Missionen</h3><div id="missions"></div>
   <button data-close class="main">Zurück</button></div></section>
 <noscript>Dieses Spiel braucht JavaScript.</noscript>
-<script type="module" src="js/main.js"></script>
+<script>
+// Läuft auch, wenn ein Modul nicht lädt oder der Browser zu alt ist
+function loadFail(){if(!window.ready){document.getElementById('menuText').textContent='Das Spiel konnte nicht geladen werden. Prüfe die Verbindung und tippe auf „Neu laden“.';var b=document.getElementById('resume');b.hidden=false;b.textContent='Neu laden';b.onclick=function(){location.reload()}}}
+if(!('noModule' in document.createElement('script')))loadFail()
+</script>
+<script type="module" src="js/main.js" onerror="loadFail()"></script>
 </body>
 </html>

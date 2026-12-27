@@ -37,6 +37,7 @@ Ein Doppelklick auf `index.html` reicht nicht: Browser laden JavaScript-Module n
 ```sh
 node tests/sim.mjs 30     # Bot spielt 30 Partien: nichts hängt, jedes Element ist erreichbar
 node tests/shots.mjs      # Schusskarte der Flipper
+node tests/ui.cjs         # UI-Härtetest (braucht Playwright): Displaygrößen, defekter Speicher, Neuladen, Grafikverlust …
 ```
 
 ## Herkunft

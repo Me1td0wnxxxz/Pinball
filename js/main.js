@@ -3,44 +3,55 @@ import { DT } from './physics.js';
 import { View } from './render.js';
 import * as A from './audio.js';
 const $ = id => document.getElementById(id), KEY = 'orbit-cadet';
-let store = { scores: [], opt: { sound: true, music: true, vib: true }, name: '' };
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) store = { ...store, ...s, opt: { ...store.opt, ...s.opt } }; } catch {}
+// Gespeichertes nie blind übernehmen: Browserdaten können alt, defekt oder manipuliert sein
+const int = (v, lo, hi, d = lo) => Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d, str = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
+const store = { scores: [], opt: { sound: true, music: true, vib: true }, name: '', game: null };
+try {
+  const s = JSON.parse(localStorage.getItem(KEY)) || {}; for (const k in store.opt) if (typeof s.opt?.[k] === 'boolean') store.opt[k] = s.opt[k]; store.name = str(s.name, 14);
+  if (Array.isArray(s.scores)) store.scores = s.scores.filter(e => e && Number.isFinite(e.score) && e.score > 0).map(e => ({ name: str(e.name, 14) || 'Unbekannt', score: int(e.score, 0, 1e15), rank: RANKS.includes(e.rank) ? e.rank : '' })).sort((a, b) => b.score - a.score).slice(0, 10);
+  const g = s.game; if (g && Array.isArray(g.players) && g.players.length >= 1 && g.players.length <= 4 && g.players.every(p => p && typeof p === 'object')) {
+    const ps = g.players.map((p, i) => ({ no: i + 1, score: int(p.score, 0, 1e15), rank: int(p.rank, 1, 9), prog: int(p.prog, 0, 17), balls: int(p.balls, 0, 3), extra: int(p.extra, 0, 99), bonus: int(p.bonus, 25000, 5e6), jackpot: int(p.jackpot, 20000, 5e6), hold: p.hold === true })), cur = int(g.cur, 0, ps.length - 1);
+    if (ps[cur].balls > 0) store.game = { cur, players: ps };
+  }
+} catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
-let view, paused = true, infoEnd = 0, charge = 0, shown = 0, wake, queue = [];
+let view, ready = false, armed = 0, overTimer = 0, crashes = 0, paused = true, infoEnd = 0, charge = 0, shown = 0, wake, queue = [];
 const now = () => performance.now() / 1000;
 
 const ui = {
   info(t, d) { $('info').textContent = t; infoEnd = now() + d; },
   big(t) { const b = $('big'); b.textContent = t; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); },
-  sound: (n, a) => A.sound(n, a), music: m => A.music(m), vib(ms) { if (store.opt.vib) navigator.vibrate?.(ms); },
-  spark: id => view?.spark(id), shake: (a, x) => view?.shake(a, x), celebrate(v) { view?.celebrate(); ui.big(`Mission erfüllt! +${fmt(v)}`); }, sync() { shown = G.p.score; },
-  gameOver(ps) { queue = ps.filter(p => p.score > 0 && (store.scores.length < 10 || p.score > store.scores.at(-1).score)).map(p => ({ no: p.no, score: p.score, rank: RANKS[p.rank - 1] })); setTimeout(() => { paused = true; menu(false); showScores(); }, 1400); },
+  sound(n, a) { try { A.sound(n, a); } catch (e) { console.warn(e); } }, music: m => A.music(m), vib(ms) { if (store.opt.vib) navigator.vibrate?.(ms); },
+  spark: id => view?.spark(id), shake: (a, x) => view?.shake(a, x), celebrate(v) { view?.celebrate(); ui.big(`Mission erfüllt! +${fmt(v)}`); }, sync() { shown = G.p.score; keep(); },
+  gameOver(ps) { queue = ps.filter(p => p.score > 0 && (store.scores.length < 10 || p.score > store.scores.at(-1).score)).map(p => ({ no: p.no, score: p.score, rank: RANKS[p.rank - 1] })); store.game = null; save(); overTimer = setTimeout(() => { overTimer = 0; paused = true; menu(false); showScores(); }, 1400); },
 };
 const G = new Game(ui);
+// Spielstand sichern: ein Neuladen oder ein vom Handy beendeter Tab kostet nur die laufende Kugel
+const keep = () => { store.game = G.over || !G.players.length ? null : { cur: G.cur, players: G.players }; save(); };
 
 // ---- Eingabe: jede Quelle (Finger, Taste) hält einen Flipper unabhängig
 const held = { L: new Set(), R: new Set() };
 const flip = (s, src, on) => { on ? held[s].add(src) : held[s].delete(src); G.flipper(s, held[s].size > 0); };
 const releaseAll = () => { for (const s of 'LR') { held[s].clear(); G.flipper(s, false); } charge = 0; };
 const inLane = () => G.w.ball?.mode === 'lane' && !G.over && !paused;
-const pullStart = () => { if (inLane() && !charge) charge = now(); };
+const pullStart = () => { if (!inLane() || charge) return false; charge = now(); return true; };
 const pull = () => charge ? Math.min(1, (now() - charge) / 1.5) : 0;
 const pullEnd = () => { if (charge) { const p = pull(); charge = 0; if (inLane()) G.plunge(p); } };
 
 const KM = { KeyZ: 'L', ArrowLeft: 'L', ShiftLeft: 'L', KeyA: 'L', Slash: 'R', ArrowRight: 'R', ShiftRight: 'R', KeyD: 'R' };
 addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT' && e.target.type === 'text' || e.ctrlKey || e.metaKey || e.altKey) return; A.unlock();
-  if (['KeyP', 'F3', 'Escape'].includes(e.code)) { e.preventDefault(); if (e.repeat) return; if (!$('help').hidden || !$('scores').hidden) return closeSheets(); return paused ? resume() : pause(); }
-  if (e.code === 'F2') { e.preventDefault(); return begin(); } if (paused) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || !ready) return; if (e.target.id === 'name' && e.code !== 'Escape') return; A.unlock();
+  if (['KeyP', 'F3', 'Escape'].includes(e.code)) { e.preventDefault(); if (e.repeat) return; if (!$('help').hidden || !$('scores').hidden) return closeSheets(); return G.over ? null : paused ? resume() : pause(); }
+  if (e.code === 'F2') { e.preventDefault(); if (e.repeat) return; return G.over ? begin() : (closeSheets(), pause(), arm()); } if (paused) return;
   const s = KM[e.code]; if (s) { e.preventDefault(); if (!e.repeat) flip(s, e.code, true); }
   else if (e.code === 'Space' || e.code === 'ArrowDown') { e.preventDefault(); if (!e.repeat) pullStart(); }
   else if (!e.repeat) { if (e.code === 'KeyX') G.nudge(1, 0); if (e.code === 'Period') G.nudge(-1, 0); if (e.code === 'ArrowUp') { e.preventDefault(); G.nudge(0, -1); } }
 });
 addEventListener('keyup', e => { const s = KM[e.code]; if (s) flip(s, e.code, false); if (e.code === 'Space' || e.code === 'ArrowDown') pullEnd(); });
-addEventListener('blur', releaseAll);
+addEventListener('blur', () => { releaseAll(); plungeId = null; });
 const down = e => {
   A.unlock(); if (paused || e.button) return; const n = e.target.closest('[data-n]'); if (n) { G.nudge(...n.dataset.n.split(',').map(Number)); return e.preventDefault(); }
-  if (e.target.closest('#plunger')) { e.preventDefault(); plungeId = e.pointerId; return pullStart(); }
+  if (e.target.closest('#plunger')) { e.preventDefault(); if (pullStart()) plungeId = e.pointerId; return; }
   if (e.target.closest('#hud')) return; e.preventDefault(); const r = $('stage').getBoundingClientRect(); flip(e.clientX < r.left + r.width / 2 ? 'L' : 'R', e.pointerId, true);
 };
 let plungeId = null; const up = e => { flip('L', e.pointerId, false); flip('R', e.pointerId, false); if (e.pointerId === plungeId) { plungeId = null; pullEnd(); } };
@@ -48,44 +59,73 @@ $('app').addEventListener('pointerdown', down); addEventListener('pointerup', up
 $('app').addEventListener('touchstart', e => { if (e.cancelable && !e.target.closest('#menuBtn')) e.preventDefault(); }, { passive: false }); addEventListener('contextmenu', e => e.preventDefault()); addEventListener('gesturestart', e => e.preventDefault());
 
 // ---- Menü
-function menu(resumable) { $('menu').hidden = false; $('resume').hidden = !resumable; $('play').textContent = resumable ? 'Neues Spiel' : 'Spiel starten'; $('play').classList.toggle('main', !resumable); $('menuText').textContent = resumable ? 'Pause' : 'Missionen annehmen, Treibstoff halten, zum Flottenadmiral aufsteigen.'; }
-function pause() { if (paused || G.over) return; paused = true; releaseAll(); menu(true); A.suspend(); }
-function resume() { if (G.over || !G.players.length) return; closeSheets(); $('menu').hidden = true; paused = false; A.unlock(); lock(); document.activeElement?.blur(); }
-function begin() { closeSheets(); A.unlock(); A.music(0); releaseAll(); G.start(+document.querySelector('[name=n]:checked').value); $('menu').hidden = true; paused = false; shown = 0; $('info').textContent = ''; lock(); document.activeElement?.blur(); }
-const closeSheets = () => { $('help').hidden = $('scores').hidden = true; };
-async function lock() { try { wake = await navigator.wakeLock?.request('screen'); } catch {} }
-$('play').onclick = begin; $('resume').onclick = resume; $('menuBtn').onclick = () => G.over ? menu(false) : pause();
-$('bHelp').onclick = () => { $('help').hidden = false; $('help').scrollTop = 0; }; $('bScores').onclick = () => showScores();
+function menu(resumable) { armed = 0; $('menu').hidden = false; $('resume').hidden = !resumable; $('play').textContent = resumable ? 'Neues Spiel' : 'Spiel starten'; $('play').classList.toggle('main', !resumable); $('menuText').textContent = resumable ? 'Pause' : 'Missionen annehmen, Treibstoff halten, zum Flottenadmiral aufsteigen.'; sheets(); }
+function pause() { if (paused || G.over) return; paused = true; releaseAll(); keep(); menu(true); A.suspend(); unlockScreen(); }
+function resume() {
+  if (!ready) return; if (!G.players.length && store.game) { clearTimeout(overTimer); G.restore(store.game); shown = G.p.score; }
+  if (G.over || !G.players.length) return; closeSheets(); $('menu').hidden = true; sheets(); paused = false; prev = performance.now(); acc = 0; A.unlock(); lock(); document.activeElement?.blur(); }
+// Laufendes Spiel nur nach zweitem Tippen verwerfen
+function arm() { armed = now() + 4; $('play').textContent = 'Wirklich? Spiel geht verloren'; setTimeout(() => { if (armed && now() >= armed) disarm(); }, 4100); }
+function disarm() { armed = 0; if (!$('resume').hidden) $('play').textContent = 'Neues Spiel'; }
+function begin() {
+  if (!ready) return; clearTimeout(overTimer); overTimer = 0; flushQueue(); closeSheets(); armed = 0; A.unlock(); A.music(0); releaseAll(); G.start(+document.querySelector('[name=n]:checked').value); $('menu').hidden = true; sheets(); paused = false; shown = 0; prev = performance.now(); acc = 0; $('info').textContent = ''; lock(); document.activeElement?.blur(); }
+// Offene Dialoge: nur der oberste ist bedienbar, der Fokus kehrt beim Schließen zurück
+let opener = null, topSheet = null;
+function sheets() {
+  const top = ['help', 'scores', 'menu'].map($).find(e => !e.hidden) || null; for (const e of [$('app'), $('menu'), $('scores'), $('help')]) e.inert = !!top && e !== top;
+  if (top === topSheet) return; topSheet = top; if (!top) return; const back = top.id === 'menu' && opener; opener = back ? null : opener; (back || top.querySelector('.card')).focus({ preventScroll: true });
+}
+function openSheet(id) { opener = document.activeElement?.closest?.('#menu button') || null; $(id).hidden = false; $(id).scrollTop = 0; sheets(); }
+function closeSheets() { if (!$('scores').hidden) flushQueue(); $('help').hidden = $('scores').hidden = true; sheets(); }
+async function lock() { if (wake && !wake.released) return; try { wake = await navigator.wakeLock?.request('screen'); if (paused) unlockScreen(); } catch {} }
+function unlockScreen() { wake?.release?.().catch(() => {}); wake = null; }
+$('play').onclick = () => { if ($('resume').hidden || armed && now() < armed) begin(); else arm(); }; $('resume').onclick = resume; $('menuBtn').onclick = () => G.over ? menu(false) : pause();
+$('bHelp').onclick = () => { openSheet('help'); }; $('bScores').onclick = () => { openSheet('scores'); showScores(); };
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheets);
 if (document.documentElement.requestFullscreen) $('bFull').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }; else $('bFull').hidden = true;
 for (const [id, k] of [['oSound', 'sound'], ['oMusic', 'music'], ['oVib', 'vib']]) { $(id).checked = store.opt[k]; $(id).onchange = e => { store.opt[k] = e.target.checked; A.setAudio(store.opt); save(); }; } A.setAudio(store.opt); if (!navigator.vibrate) $('oVib').parentNode.hidden = true;
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); A.suspend(); } });
+addEventListener('pagehide', () => { if (G.players.length) keep(); });
+if (document.fullscreenEnabled === false) $('bFull').hidden = true; document.addEventListener('fullscreenchange', () => { $('bFull').textContent = document.fullscreenElement ? 'Vollbild aus' : 'Vollbild'; });
 
 function showScores(me) {
-  $('scores').hidden = false; const q = queue[0]; $('entry').hidden = !q; if (q) { $('entry').querySelector('label').textContent = `Spieler ${q.no}: ${fmt(q.score)} Punkte – neuer Bestwert! Dein Name`; $('name').value = store.name; }
+  $('scores').hidden = false; sheets(); const q = queue[0]; $('entry').hidden = !q; if (q) { $('entry').querySelector('label').textContent = `Spieler ${q.no}: ${fmt(q.score)} Punkte – neuer Bestwert! Dein Name`; $('name').value = store.name; }
   const T = $('table'); T.textContent = ''; if (!store.scores.length) { const li = document.createElement('li'); li.textContent = 'Noch keine Einträge. Hol dir den ersten!'; T.append(li); }
   store.scores.forEach((s, i) => { const li = document.createElement('li'), a = document.createElement('span'), r = document.createElement('small'), b = document.createElement('b'); a.textContent = `${i + 1}. ${s.name}`; r.textContent = s.rank; b.textContent = fmt(s.score); if (s === me) li.className = 'me'; li.append(a, r, b); T.append(li); });
 }
-$('entry').onsubmit = e => { e.preventDefault(); const q = queue.shift(); if (!q) return; store.name = $('name').value.trim() || `Spieler ${q.no}`; const s = { name: store.name, score: q.score, rank: q.rank }; store.scores.push(s); store.scores.sort((a, b) => b.score - a.score); store.scores.length = Math.min(10, store.scores.length); save(); $('name').blur(); showScores(s); };
+function enter(q, name) { const s = { name: name || `Spieler ${q.no}`, score: q.score, rank: q.rank }; store.scores.push(s); store.scores.sort((a, b) => b.score - a.score); store.scores.length = Math.min(10, store.scores.length); save(); return s; }
+// Nicht eingetragene Bestwerte gehen nie verloren
+function flushQueue() { const n = str($('name').value, 14); if (queue.length && n && !$('scores').hidden) { store.name = n; enter(queue.shift(), n); } while (queue.length) enter(queue.shift(), queue.length || G.players.length > 1 ? '' : store.name); }
+$('entry').onsubmit = e => { e.preventDefault(); const q = queue.shift(); if (!q) return; const n = str($('name').value, 14); if (n) store.name = n; const s = enter(q, n); $('name').blur(); showScores(s); $('scores').querySelector('.card').focus({ preventScroll: true }); };
 $('missions').innerHTML = [['Kadett', 0], ['Fähnrich, Leutnant', 1], ['Captain, Lt. Commander', 2], ['Commander, Commodore', 3], ['Admiral, Flottenadmiral', 4]].map(([n, i]) => `<h4>${n}</h4>` + BOARD[i].map((id, k) => { const m = MISSIONS[id]; return `<p><b>${m.name}</b> (${k < 3 ? 'Ziel ' + (k + 1) : 'alle drei'}, ${fmt(m.pts)}): ${m.steps.map(s => s.t.replace(/: noch \{n\}×?/, `, ${s.n}×`).replace(/noch \{n\}/, s.n)).join(' → ')}</p>`; }).join('')).join('');
 
 // ---- Anzeige
 const cache = {}, txt = (id, v) => { if (cache[id] !== v) { cache[id] = v; $(id).textContent = v; } };
 function hud() {
   if (infoEnd && now() > infoEnd) { infoEnd = 0; $('info').textContent = ''; } const p = G.p; if (!p) return;
-  shown += (p.score - shown) * .25; if (Math.abs(p.score - shown) < 5) shown = p.score; txt('score', String(Math.round(shown))); txt('mission', G.mText); txt('rank', RANKS[p.rank - 1]); txt('mult', '×' + [1, 2, 3, 5, 10][G.s.mult]);
+  shown += (p.score - shown) * .25; if (Math.abs(p.score - shown) < 5) shown = p.score; const sc = String(Math.round(shown)); txt('score', sc); if (cache.len !== sc.length) { cache.len = sc.length; $('score').parentNode.style.setProperty('--n', Math.max(10, sc.length)); } txt('mission', G.mText); txt('rank', RANKS[p.rank - 1]); txt('mult', '×' + [1, 2, 3, 5, 10][G.s.mult]);
   txt('balls', G.over ? '–' : `${Math.min(3, 4 - p.balls)}/3${p.extra ? ' +' + p.extra : ''}`); const f = G.s.fuel; if (cache.f !== f) { cache.f = f; $('fuel').style.width = f / 11 * 100 + '%'; $('fuel').className = f < 3 ? 'low' : ''; }
   const k = G.players.length > 1 ? G.cur + ':' + G.players.map(p => p.score) : ''; if (cache.k !== k) { cache.k = k; $('players').innerHTML = k && G.players.map((q, i) => `<li class="${i === G.cur ? 'on' : ''}"><span>Spieler ${q.no}</span><span>${fmt(q.score)}</span></li>`).join(''); }
   const L = inLane(); $('plunger').classList.toggle('off', !L); $('plunger').firstChild.style.transform = `scaleX(${pull()})`;
 }
 let prev = 0, acc = 0;
 function loop(ms) {
-  requestAnimationFrame(loop); const dt = Math.min(.05, (ms - prev) / 1000 || 0); prev = ms;
+  requestAnimationFrame(loop); try { frame(ms); crashes = Math.max(0, crashes - .01); } catch (e) { crash(e); }
+}
+// Ein Fehler im Bild darf das Spiel nicht einfrieren: anhalten, melden, weiterspielen lassen
+function crash(e) {
+  if (crashes < 3) console.error(e); crashes++; if (!paused && !G.over) { pause(); $('menuText').textContent = 'Es gab einen Fehler. Dein Spielstand ist gesichert – spiel weiter oder lade die Seite neu.'; }
+}
+function frame(ms) {
+  const dt = Math.min(.05, (ms - prev) / 1000 || 0); prev = ms;
   if (!paused) { acc += dt; while (acc >= DT) { G.tick(); acc -= DT; } } hud(); view.frame(G, dt, pull());
 }
 (async () => {
   try { await Promise.race([Promise.all([document.fonts.load('700 20px "Chakra Petch"'), document.fonts.load('20px DSEG')]), new Promise(r => setTimeout(r, 2500))]); } catch {}
-  try { view = new View($('cv')); } catch (e) { console.error(e); $('menuText').textContent = 'Dein Browser stellt kein WebGL bereit. Bitte Hardwarebeschleunigung einschalten oder einen anderen Browser nutzen.'; $('play').disabled = true; return; }
+  try { view = new View($('cv')); } catch (e) { console.error(e); $('menuText').textContent = 'Dein Browser stellt kein WebGL bereit. Bitte Hardwarebeschleunigung einschalten oder einen anderen Browser nutzen.'; $('play').textContent = 'Nicht verfügbar'; return; }
+  $('cv').addEventListener('webglcontextlost', e => { e.preventDefault(); pause(); if (!$('menu').hidden) $('menuText').textContent = 'Die Grafik wurde vom Gerät angehalten und wird neu geladen.'; });
+  $('cv').addEventListener('webglcontextrestored', () => { view.restore(); if (!G.over) $('menuText').textContent = 'Pause'; });
   new ResizeObserver(() => view.resize()).observe($('stage')); view.resize(); window.game = G; window.view = view; requestAnimationFrame(loop);
+  ready = window.ready = true; $('play').disabled = false; if (store.game) { menu(true); $('menuText').textContent = 'Du hast ein angefangenes Spiel.'; } else menu(false);
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
