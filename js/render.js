@@ -3,8 +3,7 @@ import { BALL_R } from './kit.js';
 import { glowTex, swirlTex } from './art.js';
 // Inseln und Innenwände bleiben flach, damit sie dahinter keine Löcher, Lampen und Kugeln verdecken
 const ISLE = 2.4, WALL = 3.2;
-// Kugel zuerst: heller als alles andere, mit dunklem Hof und Leuchtspur. Der Boden bleibt gedämpft (theme.dim), damit sie auch bei Night Shift heraussticht
-const TRAIL = 9;
+// Kugel zuerst: heller als alles andere, mit dunklem Hof. Der Boden bleibt gedämpft (theme.dim), damit sie auch bei Night Shift heraussticht
 export const haloTex = () => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [k, a] of [[0, 0], [.43, 0], [.46, .92], [.64, .8], [.82, .4], [1, 0]]) r.addColorStop(k, `rgba(6,3,12,${a})`); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return c; };
 const X = x => x - 50, Z = y => y - 90, V3 = THREE.Vector3;
 
@@ -93,8 +92,7 @@ export class View {
     this.lm = [di, tr, gl]; this.lm.forEach(m => { m.frustumCulled = false; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); S.add(m); }); gl.renderOrder = 3; this.lc = T.lamps.map(l => new THREE.Color(l.col)); this.lv = T.lamps.map(() => 0);
     // Kugel
     const bg = new THREE.SphereGeometry(BALL_R, 32, 20), bm = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: .3, roughness: .18, envMapIntensity: 1.2, emissive: 0xfff6e6, emissiveIntensity: .5, toneMapped: false }), hm = new THREE.SpriteMaterial({ map: tex(haloTex()), transparent: true, depthWrite: false, depthTest: false, toneMapped: false }), sg = new THREE.PlaneGeometry(6.4, 6.4).rotateX(-Math.PI / 2), sm = new THREE.MeshBasicMaterial({ map: tex(glowTex()), color: 0, transparent: true, opacity: .8, depthWrite: false });
-    this.balls = Array.from({ length: 5 }, () => { const o = this.add(bg, bm, 0, 0, 0, false), s = this.add(sg, sm, 0, 0, 0, false); const h = new THREE.Sprite(hm); h.scale.setScalar(BALL_R * 4.5); h.renderOrder = 6; S.add(h); o.receiveShadow = false; s.renderOrder = 2; o.visible = s.visible = h.visible = false; return { o, s, h, tr: [] }; });
-    this.trail = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex(glowTex()), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), 5 * TRAIL); this.trail.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(15 * TRAIL), 3); this.trail.frustumCulled = false; this.trail.renderOrder = 7; S.add(this.trail);
+    this.balls = Array.from({ length: 5 }, () => { const o = this.add(bg, bm, 0, 0, 0, false), s = this.add(sg, sm, 0, 0, 0, false); const h = new THREE.Sprite(hm); h.scale.setScalar(BALL_R * 4.5); h.renderOrder = 6; S.add(h); o.receiveShadow = false; s.renderOrder = 2; o.visible = s.visible = h.visible = false; return { o, s, h }; });
     // Funken
     this.pn = 90; this.pp = new Float32Array(this.pn * 3).fill(-999); this.pv = Array.from({ length: this.pn }, () => ({ l: 0 })); this.pi = 0; const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(this.pp, 3));
     this.pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xffd98a, size: 2.2, map: tex(glowTex()), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); this.pts.frustumCulled = false; S.add(this.pts);
@@ -121,15 +119,9 @@ export class View {
     }
     cam.far = best.d + 300; cam.near = Math.max(10, best.d - 200); this.base = new V3(0, Math.sin(best.a) * best.d, Math.cos(best.a) * best.d); cam.position.copy(this.base); cam.lookAt(0, 0, 0); this.sh = best.sh; cam.updateProjectionMatrix(); cam.projectionMatrix.elements[9] += best.sh; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
   }
-  // Leuchtspur: die letzten Bilder der Kugel, nach hinten kleiner und dunkler
-  tail(tr, i, b) {
-    const l = tr[0]; if (!b || b.mode === 'held' || this.calm) tr.length = 0; else { if (l && Math.hypot(b.x - l[0], b.y - l[1]) > 16) tr.length = 0; tr.unshift([b.x, b.y, b.z]); if (tr.length > TRAIL) tr.pop(); }
-    const M = new THREE.Matrix4(), c = new THREE.Color(); for (let k = 0; k < TRAIL; k++) { const p = tr[k], f = p && k ? 1 - k / TRAIL : 0, far = f && Math.hypot(p[0] - b.x, p[1] - b.y) > BALL_R * .9; M.makeScale(far ? BALL_R * (.5 + f) : 0, 1, far ? BALL_R * (.5 + f) : 0); if (far) M.setPosition(X(p[0]), .6 + p[2], Z(p[1])); this.trail.setMatrixAt(i * TRAIL + k, M); this.trail.setColorAt(i * TRAIL + k, c.setRGB(1, .86, .6).multiplyScalar(f * .8)); }
-    this.trail.instanceMatrix.needsUpdate = this.trail.instanceColor.needsUpdate = true;
-  }
   frame(G, dt, pull) {
     if (this.cv.clientWidth !== this.w || this.cv.clientHeight !== this.h) this.resize(); const T = this.T, w = G.w, t = G.over ? performance.now() / 1000 : w.t, b = w.ball, all = w.balls;
-    this.balls.forEach(({ o, s, h, tr }, i) => { const b = all[i]; o.visible = h.visible = !!b; this.tail(tr, i, b); s.visible = !!b && b.mode !== 'held'; if (b) { o.position.set(X(b.x), BALL_R + b.z, Z(b.y)); h.position.copy(o.position); s.position.set(X(b.x) + .8, Math.max(.12, b.z + .25), Z(b.y) + .5); } });
+    this.balls.forEach(({ o, s, h }, i) => { const b = all[i]; o.visible = h.visible = !!b; s.visible = !!b && b.mode !== 'held'; if (b) { o.position.set(X(b.x), BALL_R + b.z, Z(b.y)); h.position.copy(o.position); s.position.set(X(b.x) + .8, Math.max(.12, b.z + .25), Z(b.y) + .5); } });
     this.flip.forEach((g, i) => { const a = w.flip[i].a; g.rotation.y = i ? Math.PI + a : -a; });
     this.bump.forEach(o => { const v = this.B.theme.levels[G.s && G.p ? G.bumpLevel(o.b.g) : 0], h = Math.max(0, 1 - (w.t - o.b0(w)) / .16); o.cap.color.setHex(v); o.cap.emissive.setHex(v); o.cap.emissiveIntensity = .55 + h * 2.4; o.ring.position.y = 3.6 - h * 2; });
     for (const f of this.flapM) { const s = w.flaps[f.id]; f.a += ((s.on ? 1 : 0) - f.a) * Math.min(1, dt * 16); f.g.rotation.y = f.open + (f.shut - f.open) * f.a; const c = !s.on ? 0xff4436 : s.warn && Math.sin(w.t * 18) > 0 ? 0xffd23f : 0x52e86b; f.m.color.setHex(c); f.m.emissive.setHex(c); }
