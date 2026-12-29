@@ -5,7 +5,7 @@ import { Quest } from './quest.js';
 
 const D = dome(55, 52, 43.5, 48.5, 236), mid = [47, 125], bloomX = [36.5, 43.5, 50.5];
 export const river = [[8, 35], [22, 42], [36, 51], [52, 55], [68, 61], [77, 72], [79, 88], [79, 104]];
-const beeren = [[21.5, 50.5], [25, 56.5], [18.6, 64.6], [29.6, 67.4]], spur = [[27, 107], [32.5, 126], [47, 100], [61.5, 126], [67, 113]];
+const beeren = [[21.5, 50.5], [29, 57.5], [18.6, 64.6], [29.6, 67.4]], spur = [[27, 107], [32.5, 126], [47, 100], [61.5, 126], [67, 113]];
 export const T = {
   id: 'nature', cycle: ['bloom'], launch: D.launch, oneway: D.oneway, SKILL_Y, CHUTE_EXIT_Y: 116, exit: { x: 89.8, y: 116, vx: -75, vy: -20 },
   fade: (x, y) => y < 66, fadeEnd: 80,
@@ -48,7 +48,7 @@ for (let i = 0; i < 4; i++) lamp('mult' + i, 40.4 + i * 4.4, 146, 'o', 'p', 1.2)
 const A = (id, x, y, rot = 0) => { lamp('go_' + id, x, y, '^', 'g', 1.9, rot); lamp('cam_' + id, x, y + 4.6, 'o', 'w', 1.3); };
 A('adler', 30, 88); beeren.forEach(([x, y], i) => lamp('beere' + i, x, y, 'o', ['r', 'p', 'k', 'b'][i], 1.4)); spur.forEach(([x, y], i) => lamp('spur' + i, x, y, 'o', 'y', 1.7)); front(T.targets, 'holz', 2.8).forEach((p, i) => lamp('holz' + i, ...p, 'o', 'o', 1.2)); front(T.targets, 'angel', 2.8).forEach((p, i) => lamp('angel' + i, ...p, 'o', 'b', 1.2));
 A('owl', 48.5, 88); A('den', 89.2, 92); A('lachs', 78.6, 96); A('biber', 71.5, 106, 80); A('tier1', 58.5, 83, 65); A('tier2', 61.5, 90, 65); A('tier3', 65.5, 97, 65);
-const Go = (id, x, y, rot = 0) => lamp('go_' + id, x, y, '^', 'g', 1.9, rot); Go('bau', 22, 47, 180); Go('holz', 9.4, 104.5, -90); Go('angel', 85, 109, 90); Go('wald', 21.5, 92.5, -35); Go('path', 5.5, 92); Go('pilz', 49, 39, 60); Go('bloom', 43.5, 28);
+const Go = (id, x, y, rot = 0) => lamp('go_' + id, x, y, '^', 'g', 1.9, rot); Go('bau', 22, 47, 180); Go('holz', 9.4, 104.5, -90); Go('angel', 85, 109, 90); Go('wald', 21.5, 92.5, -35); Go('path', 5.5, 92); Go('pilz', 49, 39, 60); Go('bloom', 45.2, 28);
 
 const WALD = ['wald1', 'wald2', 'wald3', 'wald4'], PILZ = ['pilz1', 'pilz2', 'pilz3', 'pilz4', 'pilz5'], BEERE = ['beere1', 'beere2', 'beere3', 'beere4'];
 // Foto-Safari: Ort der Aufnahme und Tier

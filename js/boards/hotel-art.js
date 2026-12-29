@@ -41,7 +41,7 @@ export function field(scale) {
   T.lamps.forEach(l => { if (l.shape === 'o') { g.fillStyle = 'rgba(12,3,8,.9)'; g.beginPath(); g.arc(l.x, l.y, l.size + .45, 0, 7); g.fill(); } });
   text(g, 'HEARTBREAK HOTEL', 47, 133.4, 3, cream, 0, .25); text(g, 'NOCHMAL', 47, 161, 1.7, cream, 0, .1); text(g, 'TREPPE', 27.5, 98, 1.6, cream); text(g, 'FEUERLEITER', 66.5, 98, 1.5, cream); text(g, 'BAR', 88.4, 70, 2.4, teal); text(g, 'DREHTÜR', 5.4, 70, 1.35, teal);
   text(g, 'ZIMMER 13', 11.6, 106, 1.6, '#ffd23f', Math.PI / 2); text(g, 'EMPFANG', 82.4, 106, 1.7, teal, -Math.PI / 2);
-  text(g, 'TANZSAAL', 19, 54.2, 1.9, '#ffe14d', .13, .1); text(g, 'POOL', 76, 54.4, 2, '#0b5a70', -.13, .15); text(g, 'KLINGEL', 34, 91.2, 1.25, '#ffd98a'); text(g, 'KLINGEL', 60, 91.2, 1.25, '#ffd98a');
+  text(g, 'KLINGEL', 34, 91.2, 1.25, '#ffd98a'); text(g, 'KLINGEL', 60, 91.2, 1.25, '#ffd98a');
   ['E', '1', '2', '3', 'DACH'].forEach((t, i) => text(g, t, 47 + (i === 4 ? 4.6 : 3.4), 108 - i * 4.2, 1.7, cream));
   return c;
 }
@@ -49,15 +49,17 @@ export function tops(scale) {
   const [c, g] = canvas(scale); g.fillStyle = wine; g.fillRect(0, 0, 100, 180);
   // Fassaden mit erleuchteten Fenstern
   for (const [n, k] of [[0, '#5d1238'], [1, '#0f4a55'], [2, '#6e1a2f']]) { g.save(); path(g, T.islands[n], true); g.clip(); g.fillStyle = k; g.fillRect(0, 40, 100, 60); for (let y = 50; y < 96; y += 5) for (let x = 11 + (n === 1 ? 52 : n === 2 ? 30 : 0); x < 100; x += 4) { const on = (x * 7 + y * 13) % 11 > 4; g.fillStyle = on ? '#ffd98a' : '#1b0711'; g.fillRect(x, y, 2, 3); } g.restore(); g.strokeStyle = n === 1 ? teal : pink; g.lineWidth = .8; path(g, T.islands[n], true); g.stroke(); }
+  // Namen der Räume auf den Sockeln davor
+  for (const [t, x, k] of [['TANZSAAL', 17.6, '#ffe14d'], ['POOL', 76.4, '#9ff3ff']]) { g.fillStyle = '#1b0711'; g.beginPath(); g.roundRect(x - 6.6, 79.4, 13.2, 4.2, 1); g.fill(); text(g, t, x, 81.6, 2.1, k, 0, .1); }
   T.slings.forEach((s, i) => { const cx = s.pts.reduce((a, p) => a + p[0], 0) / 3, cy = s.pts.reduce((a, p) => a + p[1], 0) / 3; [[1, '#1b0711'], [.75, i ? teal : pink], [.45, cream]].forEach(([f, k]) => { path(g, s.pts.map(p => [cx + (p[0] - cx) * f, cy + (p[1] - cy) * f]), true); g.fillStyle = k; g.fill(); }); });
   return c;
 }
-export function decor({ THREE, S, X, Z, tex, std, add, calm }) {
-  const neon = (pts, col) => { const m = new THREE.MeshBasicMaterial({ color: col, toneMapped: false }), P = [...pts, pts[0]]; for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), o = add(new THREE.CylinderGeometry(.28, .28, L, 6).rotateZ(Math.PI / 2), m, X((a[0] + b[0]) / 2), 5.7, Z((a[1] + b[1]) / 2), false); o.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]); } return m; };
+export function decor({ THREE, S, X, Z, tex, std, add, top, calm }) {
+  const neon = (pts, col) => { const m = new THREE.MeshBasicMaterial({ color: col, toneMapped: false }), P = [...pts, pts[0]]; for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), o = add(new THREE.CylinderGeometry(.28, .28, L, 6).rotateZ(Math.PI / 2), m, X((a[0] + b[0]) / 2), top + .4, Z((a[1] + b[1]) / 2), false); o.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]); } return m; };
   const tubes = [neon(T.islands[0], 0xff5fa2), neon(T.islands[1], 0x3fe0d0), neon(T.islands[2], 0xffc857)];
   // Leuchtschild auf dem Aufzugturm
   const c = document.createElement('canvas'); c.width = 512; c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#1b0711'; g.fillRect(0, 0, 512, 160); g.strokeStyle = '#ffc857'; g.lineWidth = 10; g.strokeRect(9, 9, 494, 142); g.scale(8, 8); text(g, 'HOTEL', 32, 10.6, 13, '#ff7db4', 0, .8);
-  const sign = add(new THREE.PlaneGeometry(14.6, 4.6), new THREE.MeshBasicMaterial({ map: tex(c), side: 2, toneMapped: false }), X(47), 8, Z(59.6), false); sign.rotation.x = -.5; for (const s of [-1, 1]) add(new THREE.CylinderGeometry(.25, .25, 4, 8), std(0xc9cfe2, { metalness: .8, roughness: .3 }), X(47 + s * 5), 6.4, Z(59.2));
+  const sign = add(new THREE.PlaneGeometry(14.6, 4.6), new THREE.MeshBasicMaterial({ map: tex(c), side: 2, toneMapped: false }), X(47), top + 2.7, Z(59.6), false); sign.rotation.x = -.5; for (const s of [-1, 1]) add(new THREE.CylinderGeometry(.25, .25, 4, 8), std(0xc9cfe2, { metalness: .8, roughness: .3 }), X(47 + s * 5), top + 1.1, Z(59.2));
   // Herzhälften, die aufleuchten
   const half = s => { const h = new THREE.Shape(), k = 9; h.moveTo(0, -1.05 * k); h.bezierCurveTo(s * 1.5 * k, -.1 * k, s * 1.25 * k, k, s * .6 * k, k); h.bezierCurveTo(s * .2 * k, k, 0, .75 * k, 0, .5 * k); for (const [x, y] of [[-.1, .2], [.12, -.2], [-.08, -.6]]) h.lineTo(x * k, y * k); h.closePath(); const m = new THREE.MeshBasicMaterial({ color: 0xff2f57, transparent: true, opacity: 0, depthWrite: false, side: 2, toneMapped: false }); add(new THREE.ShapeGeometry(h).rotateX(-Math.PI / 2), m, X(47 + s * .5), .07, Z(119), false); return m; }, H = [half(-1), half(1)];
   // Nachtportier

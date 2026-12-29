@@ -30,16 +30,16 @@ export function field(scale) {
   [36.5, 43.5, 50.5].forEach((x, i) => { for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; g.fillStyle = ['#ff9ac0', '#ffd98a', '#c9a2ff'][i]; g.beginPath(); g.arc(x + 1.3 * Math.cos(a), 21 + 1.3 * Math.sin(a), .95, 0, 7); g.fill(); } g.fillStyle = '#fff6d0'; g.beginPath(); g.arc(x, 21, .8, 0, 7); g.fill(); });
   T.bumpers.forEach(b => { g.fillStyle = 'rgba(12,30,22,.45)'; g.beginPath(); g.arc(b.x, b.y, b.r + 2, 0, 7); g.fill(); });
   T.lamps.forEach(l => { if (l.shape === 'o') { g.fillStyle = 'rgba(16,28,18,.88)'; g.beginPath(); g.arc(l.x, l.y, l.size + .45, 0, 7); g.fill(); } });
-  text(g, 'NOCHMAL', 47, 161, 1.7, ink, 0, .1); text(g, 'ADLERFLUG', 30.4, 97, 1.5, ink); text(g, 'EULE', 47, 94, 1.6, ink); text(g, 'BÄR', 89.2, 101, 1.8, ink); text(g, 'FLUSSAUF', 78.6, 113.4, 1.4, ink); text(g, 'LAGERFEUER', 6.3, 116, 1.05, ink, .85); text(g, 'ANGELN', 88.6, 117, 1.2, ink); text(g, 'FUCHSBAU', 14.5, 67.4, 1.05, '#ffd98a', .3); text(g, 'SONNENRAD', 5.4, 66, 1.05, ink); text(g, 'WALD', 16, 95, 1.7, ink, -.6);
+  text(g, 'NOCHMAL', 47, 161, 1.7, ink, 0, .1); text(g, 'ADLERFLUG', 30.4, 97, 1.5, ink); text(g, 'EULE', 47, 94, 1.6, ink); text(g, 'BÄR', 89.2, 101, 1.8, ink); text(g, 'FLUSSAUF', 78.6, 113.4, 1.4, ink); text(g, 'LAGERFEUER', 12.4, 114.6, 1.2, ink); text(g, 'ANGELN', 88.6, 117, 1.2, ink); text(g, 'SONNENRAD', 5.4, 66, 1.05, ink); text(g, 'WALD', 16, 95, 1.7, ink, -.6);
   return c;
 }
 export function tops(scale) {
   const [c, g] = canvas(scale); g.fillStyle = '#3d6b3f'; g.fillRect(0, 0, 100, 180); let r = 5; const R = () => (r = r * 16807 % 2147483647) / 2147483647;
   T.islands.forEach((p, i) => { g.save(); path(g, p, true); g.clip(); g.fillStyle = ['#356b3b', '#4b7a3e', '#8a6b3c', '#5d7a48'][i]; g.fillRect(0, 0, 100, 180); for (let k = 0; k < 500; k++) { g.fillStyle = `rgba(${R() < .5 ? '20,50,25' : '170,200,110'},${.12 + R() * .2})`; g.beginPath(); g.arc(R() * 94, 40 + R() * 62, .4 + R() * 1.1, 0, 7); g.fill(); } g.restore(); g.strokeStyle = '#e8dca8'; g.lineWidth = .5; path(g, p, true); g.stroke(); });
   T.slings.forEach(s => { const cx = s.pts.reduce((a, p) => a + p[0], 0) / 3, cy = s.pts.reduce((a, p) => a + p[1], 0) / 3; [[1, '#5b3a1e'], [.72, '#8a5a2c'], [.4, '#d3a566']].forEach(([f, k]) => { path(g, s.pts.map(p => [cx + (p[0] - cx) * f, cy + (p[1] - cy) * f]), true); g.fillStyle = k; g.fill(); }); });
-  text(g, 'FUCHS · HIRSCH · HASE', 69.6, 83, .9, ink, 1.15); return c;
+  text(g, 'FUCHSBAU', 15.6, 70.6, 1.5, '#ffe9a8', .29); text(g, 'FUCHS · HIRSCH · HASE', 69.6, 83, .9, ink, 1.15); return c;
 }
-export function decor({ THREE, S, X, Z, tex, std, add, calm }) {
+export function decor({ THREE, S, X, Z, tex, std, add, top, calm }) {
   // Fluss: Band mit wandernder Wellentextur, im Winter Eis
   const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#4fb3d0'; g.fillRect(0, 0, 64, 128); g.strokeStyle = 'rgba(235,252,255,.75)'; g.lineWidth = 3; g.lineCap = 'round'; for (let i = 0; i < 9; i++) { const x = 6 + (i * 23) % 50, y = i * 14 + 6; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 6, y + 9, x + 12, y); g.stroke(); }
   const wt = tex(c); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; const curve = new THREE.CatmullRomCurve3(river.map(([x, y]) => new THREE.Vector3(X(x), .045, Z(y)))), pos = [], uv = [], idx = [], N = 60; for (let i = 0; i <= N; i++) { const p = curve.getPointAt(i / N), d = curve.getTangentAt(i / N), w = 5.4; pos.push(p.x + d.z * w, p.y, p.z - d.x * w, p.x - d.z * w, p.y, p.z + d.x * w); uv.push(0, -i * .16, 1, -i * .16); if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } }
@@ -48,11 +48,11 @@ export function decor({ THREE, S, X, Z, tex, std, add, calm }) {
   const snow = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, roughness: .9 }); add(new THREE.PlaneGeometry(94, 180).rotateX(-Math.PI / 2), snow, X(47), .055, 0, false);
   // Tannen auf den Hängen
   const green = std(0x2f6b3a, { roughness: .85 }), bark = std(0x6b4423, { roughness: .9 }), kegel = new THREE.ConeGeometry(1.5, 3.6, 9), stamm = new THREE.CylinderGeometry(.35, .4, 1.2, 7);
-  [[17, 56, 1.15], [24.5, 63.3, 1.15], [13, 74, 1], [15, 81, 1.1], [21, 76, 1], [87, 58, 1.1], [90, 64, 1.2], [85, 65, .9], [89.5, 70.5, .9]].forEach(([x, y, k]) => { const a = add(kegel, green, X(x), 5.4 + 2.6 * k, Z(y)); a.scale.setScalar(k); add(stamm, bark, X(x), 5.8, Z(y)); });
+  [[17, 56, 1.15], [24.5, 63.3, 1.15], [13, 74, 1], [15, 81, 1.1], [21, 76, 1], [87, 58, 1.1], [90, 64, 1.2], [85, 65, .9], [89.5, 70.5, .9]].forEach(([x, y, k], i) => { const b = i < 2 ? 5.3 : top; const a = add(kegel, green, X(x), b + .1 + 2.6 * k, Z(y)); a.scale.setScalar(k); add(stamm, bark, X(x), b + .5, Z(y)); });
   // Lagerfeuer am Holzstapel, brennt nach allen drei Holzzielen
   const flamme = add(new THREE.ConeGeometry(1, 3, 8), new THREE.MeshBasicMaterial({ color: 0xff9a2e, transparent: true, opacity: .9, toneMapped: false }), X(2.6), 2, Z(117.2), false);
   // Der große Baum wächst mit
-  const leaf = std(0x5fbf52, { roughness: .8 }), tree = new THREE.Group(), trunk = new THREE.Mesh(new THREE.CylinderGeometry(.6, 1.1, 4.5, 10), bark); trunk.position.y = 2.2; tree.add(trunk); for (const [x, y, z, r] of [[0, 6, 0, 2.6], [-1.8, 4.8, .6, 1.8], [1.9, 5, .3, 1.9], [.2, 4.6, 1.5, 1.7]]) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), leaf); o.position.set(x, y, z); tree.add(o); } tree.position.set(X(47.4), 5, Z(67.5)); S.add(tree); let size = .4;
+  const leaf = std(0x5fbf52, { roughness: .8 }), tree = new THREE.Group(), trunk = new THREE.Mesh(new THREE.CylinderGeometry(.6, 1.1, 4.5, 10), bark); trunk.position.y = 2.2; tree.add(trunk); for (const [x, y, z, r] of [[0, 6, 0, 2.6], [-1.8, 4.8, .6, 1.8], [1.9, 5, .3, 1.9], [.2, 4.6, 1.5, 1.7]]) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), leaf); o.position.set(x, y, z); tree.add(o); } tree.position.set(X(47.4), top - .3, Z(67.5)); S.add(tree); let size = .4;
   // Biber
   const bib = new THREE.Group(), fur = std(0x8a5a34, { roughness: .8 }), put = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); bib.add(o); return o; }; put(new THREE.SphereGeometry(1.9, 18, 12), fur, 0, 1.3, 0).scale.set(1.15, .85, 1); put(new THREE.SphereGeometry(1.05, 16, 10), fur, 1.7, 2.2, 0); put(new THREE.BoxGeometry(.3, .5, .6), std(0xfff6dc), 2.65, 1.75, 0); put(new THREE.CylinderGeometry(1, 1, .3, 14), std(0x3f2a1a), -2.5, .8, 0).scale.set(1.4, 1, .8); for (const z of [-.45, .45]) put(new THREE.SphereGeometry(.18, 8, 6), std(0x120a06), 2.35, 2.55, z); S.add(bib);
   // Blüten, Pollen, Laub, Schnee

@@ -125,7 +125,7 @@ export const [lamps, lamp] = lampKit();
 SKILL_Y.forEach((y, i) => lamp('skill' + i, chuteX(y), y, 'o', i === 2 ? 'r' : 'y', 1.3));
 [41.6, 48, 54.6].forEach((x, i) => lamp('in' + i, x, 23.8, 'o', 'b', 1.2));
 [4.6, 10.5, 16.2].forEach((x, i) => lamp('ll' + i, x, 88.2 + (i === 2 ? .8 : 0), 'o', 'o', 1.3));
-orbit.forEach(([x, y], i) => lamp('orb' + i, x, y, 'o', i % 2 ? 'r' : 'y', 1.5));
+orbit.forEach(([x, y], i) => lamp('orb' + i, x + (i === 1 ? .5 : 0), y - (i === 1 ? 1 : 0), 'o', i % 2 ? 'r' : 'y', 1.5));
 [[79.8, 58, 3], [80.4, 51, -6], [79, 44.6, -17], [76.4, 38.4, -28]].forEach(([x, y, r], i) => lamp('hyper' + i, x, y, '^', 'b', 1.6, r));
 for (let i = 0; i < 11; i++) { const k = i / 2, a = fuelLane[Math.floor(k)], b = fuelLane[Math.ceil(k)]; lamp('fuel' + i, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 'o', i < 3 ? 'r' : i < 6 ? 'y' : 'g', 1.15); }
 for (let i = 0; i < 18; i++) { const a = (i * 20 - 90) * Math.PI / 180; lamp('outer' + i, 47 + 15.5 * Math.cos(a), 118 + 15.5 * Math.sin(a), 'o', 'o', 1.25); }
@@ -137,9 +137,9 @@ front('hazL', 2.8).forEach((p, i) => lamp('hazL' + i, ...p, 'o', 'r', 1.2));
 front('hazR', 2.8).forEach((p, i) => lamp('hazR' + i, ...p, 'o', 'r', 1.2));
 front('dest', 2.4).forEach(p => lamp('dest', ...p, 'o', 'p', 1.2));
 front('medal', 3).forEach((p, i) => lamp('medal' + i, ...p, 'o', 'w', 1.3));
-front('mult', 2.3).forEach((p, i) => lamp('mult' + i, ...p, 'o', 'p', 1));
+front('mult', 1.9).forEach((p, i) => lamp('mult' + i, ...p, 'o', 'p', 1));
 [['bFlags', 'b'], ['bJack', 'r'], ['bBonus', 'y'], ['bHold', 'g']].forEach(([id, c], i) => lamp(id, 40.6 + i * 2.9, 77.4 + i * .85, 'o', c, 1));
-lamp('wormY', 23.6, 33.6, '^', 'y', 1.4, 60); lamp('wormR', 78, 104.4, '^', 'r', 1.5); lamp('wormG', 59.6, 38.4, '^', 'g', 1.4, 45);
+lamp('wormY', 23.6, 33.6, '^', 'y', 1.4, 60); lamp('wormR', 78, 104.4, '^', 'r', 1.5); lamp('wormG', 61.1, 38.9, '^', 'g', 1.4, 45);
 lamp('kickL', 4.8, 152, '^', 'g', 1.9); lamp('kickR', 89.4, 152, '^', 'g', 1.9);
 lamp('xL', 4.8, 135.5, 'o', 'r', 1.5); lamp('xR', 89.4, 135.5, 'o', 'r', 1.5);
 lamp('retL', 17, 134.5, 'o', 'y', 1.4); lamp('retR', 80, 134.5, 'o', 'y', 1.4);
@@ -147,7 +147,7 @@ lamp('rfRamp', 35.4, 94.5, '^', 'r', 1.7); lamp('bonus', 5.3, 62, '^', 'y', 1.4)
 lamp('again', 47, 157, 'o', 'o', 2); lamp('replay', 47, 151.5, 'o', 'g', 1.5);
 // Missionspfeile
 const G = (id, x, y, rot = 0) => lamp('go_' + id, x, y, '^', 'g', 1.8, rot);
-G('ramp', 36, 99.5); G('mis', 31.5, 106, -90); G('hyper', 67, 82, 20); G('attack', 47.5, 53.5); G('launch', 12.4, 104.4);
-G('black', 19, 50.6); G('warp', 30.8, 122, -45); G('flagL', 34.6, 104.8, -34); G('flagR', 74.5, 73, 25); G('worm', 70, 93); G('wormY', 21.2, 35, 60); G('wormR', 77.4, 108); G('wormG', 57.4, 40.4, 45);
+G('ramp', 36, 99.5); G('mis', 31.5, 106, -90); G('hyper', 67, 82, 20); G('attack', 49.6, 49.4); G('launch', 13.9, 102.4);
+G('black', 19, 50.6); G('warp', 30.8, 122, -45); G('flagL', 34.6, 104.8, -34); G('flagR', 74.5, 73, 25); G('worm', 70, 93); G('wormY', 21.2, 35, 60); G('wormR', 77.4, 108); G('wormG', 60.9, 42.7, 45);
 G('in', 48, 19.8, 180); G('ll', 10.5, 84, 180); G('outL', 4.8, 131.6, 180); G('outR', 89.4, 131.6, 180);
-G('boost', 44, 81.6, 15); G('medal', 67.4, 96, 78); G('mult', 36.4, 43.6, -35); G('hazL', 18, 57, -108); G('hazR', 65.2, 55, 75); G('fuelT', 74.6, 110, 90); G('fuel6', 31.6, 100.5, -34); G('bump4', 47.2, 53.5);
+G('boost', 44, 81.6, 15); G('medal', 67.4, 96, 78); G('mult', 34.4, 46.1, -35); G('hazL', 18, 57, -108); G('hazR', 65.2, 55, 75); G('fuelT', 74.6, 110, 90); G('fuel6', 31.6, 100.5, -34); G('bump4', 45.2, 49.4);

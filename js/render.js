@@ -1,6 +1,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { BALL_R } from './kit.js';
 import { glowTex, swirlTex } from './art.js';
+// Inseln und Innenwände bleiben flach, damit sie dahinter keine Löcher, Lampen und Kugeln verdecken
+const ISLE = 2.4, WALL = 3.2;
 const X = x => x - 50, Z = y => y - 90, V3 = THREE.Vector3;
 
 export class View {
@@ -34,12 +36,12 @@ export class View {
     // Inseln, Slingshots
     const top = tex(this.B.tops(big)); top.repeat.set(1 / 100, 1 / 180); top.offset.set(.5, .5); const topM = this.std(0xffffff, { map: top, roughness: .25 }), side = this.std(th.side, { metalness: .5, roughness: .35 });
     const ext = (pts, h, bev) => { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(X(p[0]), -Z(p[1])))); return new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: bev, bevelThickness: .3, bevelSize: .3, bevelSegments: 2 }).rotateX(-Math.PI / 2); };
-    T.islands.forEach(p => this.add(ext(p, 5, true), [topM, side])); T.slings.forEach(s => this.add(ext(s.pts, 4, true), [topM, coral]));
+    T.islands.forEach(p => this.add(ext(p, ISLE, true), [topM, side])); T.slings.forEach(s => this.add(ext(s.pts, 4, true), [topM, coral]));
     // Wände als Instanzen
     const segs = [], J = []; T.walls.forEach(w => w.pts.forEach((p, i) => { J.push([p, w.outer]); if (i) segs.push([w.pts[i - 1], p, w.outer]); }));
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), wi = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), metal, segs.length), ji = new THREE.InstancedMesh(new THREE.CylinderGeometry(.5, .5, 1, 12), metal, J.length);
-    segs.forEach(([a, b, o], i) => { const dx = b[0] - a[0], dy = b[1] - a[1], h = o ? 7 : 5; wi.setMatrixAt(i, M.compose(new V3(X((a[0] + b[0]) / 2), h / 2, Z((a[1] + b[1]) / 2)), q.setFromAxisAngle(up, -Math.atan2(dy, dx)), new V3(Math.hypot(dx, dy), h, 1))); });
-    J.forEach(([p, o], i) => { const h = o ? 7 : 5; ji.setMatrixAt(i, M.compose(new V3(X(p[0]), h / 2, Z(p[1])), q.identity(), new V3(1, h, 1))); }); for (const m of [wi, ji]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; S.add(m); }
+    segs.forEach(([a, b, o], i) => { const dx = b[0] - a[0], dy = b[1] - a[1], h = o ? 7 : WALL; wi.setMatrixAt(i, M.compose(new V3(X((a[0] + b[0]) / 2), h / 2, Z((a[1] + b[1]) / 2)), q.setFromAxisAngle(up, -Math.atan2(dy, dx)), new V3(Math.hypot(dx, dy), h, 1))); });
+    J.forEach(([p, o], i) => { const h = o ? 7 : WALL; ji.setMatrixAt(i, M.compose(new V3(X(p[0]), h / 2, Z(p[1])), q.identity(), new V3(1, h, 1))); }); for (const m of [wi, ji]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; S.add(m); }
     // Bumper
     this.bump = T.bumpers.map(b => {
       const sk = th.bumper[b.g], x = X(b.x), z = Z(b.y), cap = this.std(th.levels[0], { emissive: th.levels[0], emissiveIntensity: .6, roughness: .3 }), g = new THREE.Group(); g.position.set(x, 0, z); S.add(g);
@@ -93,7 +95,7 @@ export class View {
     this.pn = 90; this.pp = new Float32Array(this.pn * 3).fill(-999); this.pv = Array.from({ length: this.pn }, () => ({ l: 0 })); this.pi = 0; const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(this.pp, 3));
     this.pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xffd98a, size: 2.2, map: tex(glowTex()), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); this.pts.frustumCulled = false; S.add(this.pts);
     // Eigene Kulissen des Tisches; liefert eine Funktion, die sie jedes Bild bewegt
-    this.decor = this.B.decor?.({ THREE, S, X, Z, T, tex, std: (c, o) => this.std(c, o), add: (...a) => this.add(...a), ext, calm: this.calm });
+    this.decor = this.B.decor?.({ THREE, S, X, Z, T, tex, std: (c, o) => this.std(c, o), add: (...a) => this.add(...a), ext, top: ISLE + .3, calm: this.calm });
     // Statische Schatten nur einmal berechnen
     this.block.visible = false; this.r.shadowMap.autoUpdate = false; this.r.shadowMap.needsUpdate = true;
   }

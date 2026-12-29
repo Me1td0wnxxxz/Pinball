@@ -49,8 +49,8 @@ for (let i = 0; i < 9; i++) lamp('rank' + i, 29 + i * 4.5, 140.5 - 3.2 * Math.co
 for (let i = 0; i < 4; i++) lamp('mult' + i, 40.4 + i * 4.4, 146, 'o', 'p', 1.2);
 for (const g of ['hl', 'hr', 'key', 'gast']) front(T.targets, g, 2.8).forEach((p, i) => lamp(g + i, ...p, 'o', { hl: 'r', hr: 'r', key: 'y', gast: 't' }[g], 1.2));
 const G = (id, x, y, rot = 0) => lamp('go_' + id, x, y, '^', 'g', 1.9, rot);
-floorT.forEach(([x, y], i) => lamp('saal' + i, x, y, 'o', ['k', 'y', 't'][i], 1.6)); loveT.forEach(([x, y], i) => lamp('love' + i, x, y, 'o', 'k', 1.9)); front(T.targets, 'bad', 2.6).forEach((p, i) => lamp('bad' + i, ...p, 'o', 'b', 1.2)); for (let i = 0; i < 3; i++) lamp('pool' + i, 66.6 + i * 3.4, 71.4 - i * 1.4, 'o', 'b', 1);
-G('bell1', 37.5, 101.5); G('bell2', 56.5, 101.5); G('saal', 19.5, 49.5, 180); G('pool', 74.5, 49.5, 180); G('L', 27.5, 94); G('R', 66.5, 94); G('lift', 47, 80); G('bar', 88.4, 90); G('orbit', 5.5, 92); G('hl', 20.5, 97, -30); G('hr', 73.5, 97, 30); G('key', 9, 104, -90); G('gast', 85, 104, 90); G('disc', 39, 47, 10); G('hot', 39.5, 31.5); G('porter', 47, 90.5);
+floorT.forEach(([x, y], i) => lamp('saal' + i, x, y, 'o', ['k', 'y', 't'][i], 1.6)); loveT.forEach(([x, y], i) => lamp('love' + i, x, y, 'o', 'k', 1.9)); front(T.targets, 'bad', 3.1).forEach((p, i) => lamp('bad' + i, ...p, 'o', 'b', 1.2)); for (let i = 0; i < 3; i++) lamp('pool' + i, 66 + i * 3.1, 71.2 - i * 1.2, 'o', 'b', 1);
+G('bell1', 37.5, 101.5); G('bell2', 56.5, 101.5); G('saal', 20.6, 48.3, 180); G('pool', 74.5, 49.5, 180); G('L', 27.5, 94); G('R', 66.5, 94); G('lift', 47, 80); G('bar', 88.4, 90); G('orbit', 5.5, 92); G('hl', 20.5, 97, -30); G('hr', 73.5, 97, 30); G('key', 9, 104, -90); G('gast', 85, 104, 90); G('disc', 39, 47, 10); G('hot', 39.5, 31.5); G('porter', 47, 90.5);
 
 const HL = ['hl1', 'hl2', 'hl3'], HR = ['hr1', 'hr2', 'hr3'], TANZ = ['saal1', 'saal2', 'saal3'], KEY = ['key1', 'key2', 'key3'];
 export const ranks = ['Page', 'Zimmerservice', 'Portier', 'Barkraft', 'Concierge', 'Empfangschef', 'Hausdame', 'Direktion', 'Hotellegende'];
