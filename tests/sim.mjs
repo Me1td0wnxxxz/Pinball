@@ -1,6 +1,6 @@
 // Headless-Simulation: ein einfacher Bot spielt; prüft, dass nichts hängt und alles erreichbar ist.
 import { Game, MISSIONS, BOARD } from '../js/rules.js';
-import { DT } from '../js/physics.js';
+import { World } from '../js/physics.js';
 import * as T from '../js/table.js';
 import assert from 'node:assert';
 const N = +process.argv[2] || 30, ev = {}, done = {}, started = {}; let stuck = {}, ballT = [], scores = [], ranks = [], aborted = 0;
@@ -11,7 +11,7 @@ for (let g = 0; g < N; g++) {
   const acc = G.accept.bind(G); G.accept = () => { started[G.s.sel] = (started[G.s.sel] || 0) + 1; acc(); };
   ui.celebrate = () => { done[last] = (done[last] || 0) + 1; }; let last;
   G.start(1); let t0 = G.t, was = null, hold = [0, 0], skillN = 0;
-  while (!ui.end && G.t < 3600) {
+  while (!ui.end && G.t < 12000) {
     if (G.M) last = G.M.id;
     G.tick(); const b = G.w.ball;
     if (b?.mode === 'lane' && b.s === 0 && !b.w) { b.w = 1; G.after(.5, () => G.plunge(.25 + Math.random() * .75)); }
@@ -38,15 +38,19 @@ for (const id in MISSIONS) {
   assert(!G.M, id); assert(G.p.score >= MISSIONS[id].pts); assert(BOARD.flat().includes(id));
 }
 // Klappen: zu = Kugel landet in der Rücklaufbahn, offen = Außenbahn, von unten immer durchlässig
-for (const [side, x] of [['L', 5.4], ['R', 88.8]]) for (const shut of [true, false]) for (const dx of [-.3, 0, .3]) {
-  const G = new Game(ui); G.start(1); const w = G.w, seen = []; w.emit = (e, d) => { if (e === 'roll') seen.push(d); }; w.flaps[side].on = shut; w.free(x + dx, 112, 0, 40); for (let i = 0; i < 1500; i++) w.step();
+// links kommt die Kugel vom Spielfeld unter dem Bumper-Deck durch, rechts aus der Tasche am Startkanal
+for (const [side, x, y, vx] of [['L', 10.8, 125.2, -45], ['R', 88.8, 112, 0]]) for (const shut of [true, false]) for (const dx of [-.3, 0, .3]) {
+  const G = new Game(ui); G.start(1); const w = G.w, seen = []; w.emit = (e, d) => { if (e === 'roll') seen.push(d); }; w.flaps[side].on = shut; w.free(x + dx, y, vx, 0); for (let i = 0; i < 1500; i++) w.step();
   assert.equal(seen.find(r => /^(out|ret)/.test(r)), (shut ? 'ret' : 'out') + side, `Klappe ${side} ${shut ? 'zu' : 'offen'} ${dx}`);
-  w.flaps[side].on = true; w.free(side === 'L' ? 4.8 : 89.4, 150, 0, -280); let top = 999; for (let i = 0; i < 500 && w.ball?.mode === 'free'; i++) { w.step(); if (w.ball) top = Math.min(top, w.ball.y); } assert(top < 110, 'Katapult bleibt an Klappe hängen');
+  w.flaps[side].on = true; w.free(side === 'L' ? 4.8 : 89.4, 150, 0, -280); let top = 999; for (let i = 0; i < 500 && w.ball?.mode === 'free'; i++) { w.step(); if (w.ball) top = Math.min(top, w.ball.y); } assert(top < 123, 'Katapult bleibt an Klappe hängen');
 }
-{ const G = new Game(ui); G.start(1); G.w.free(47, 100, 0, 0); G.launched = true; let both = 0, open = { L: 0, R: 0 }, n = 0; for (let i = 0; i < 95000; i++) { G.w.free(47, 100, 0, 0); G.tick(); if (G.t > 16) { n++; const o = ['L', 'R'].filter(k => !G.w.flaps[k].on); o.forEach(k => open[k]++); if (o.length > 1) both++; } } assert.equal(both, 0); for (const k of 'LR') assert(open[k] / n > .2 && open[k] / n < .45, 'Anteil offen ' + open[k] / n); console.log('Klappen offen', (open.L / n).toFixed(2), (open.R / n).toFixed(2)); }
+{ const G = new Game(ui); G.start(1); G.w.free(47, 92, 0, 0); G.launched = true; let both = 0, open = { L: 0, R: 0 }, n = 0; for (let i = 0; i < 95000; i++) { G.w.free(47, 92, 0, 0); G.tick(); if (G.t > 16) { n++; const o = ['L', 'R'].filter(k => !G.w.flaps[k].on); o.forEach(k => open[k]++); if (o.length > 1) both++; } } assert.equal(both, 0); for (const k of 'LR') assert(open[k] / n > .2 && open[k] / n < .45, 'Anteil offen ' + open[k] / n); console.log('Klappen offen', (open.L / n).toFixed(2), (open.R / n).toFixed(2)); }
 // Wurmlöcher: nie aus demselben Loch, beide anderen kommen vor; gesetztes Ziel bestimmt den Ausgang
 for (const id of ['wormY', 'wormR', 'wormG']) for (const dest of [0, 1, 2, 3]) {
   const all = ['wormY', 'wormR', 'wormG'], out = {}; for (let i = 0; i < 40; i++) { const G = new Game(ui); G.start(1); G.s.dest = dest; let o; G.w.release = x => { o = x; }; G.hole(id); out[o] = 1; if (dest && all[dest - 1] === id) assert(G.s.replay); }
   assert(!out[id]); assert.deepEqual(Object.keys(out).sort(), dest && all[dest - 1] !== id ? [all[dest - 1]] : all.filter(x => x !== id).sort());
 }
+// Startkanal: schwach = kurzer Ausgang rechts, voll = oben im Bogen; Skill Shot an der gelben Marke (62 %)
+{ const go = p => { let g; const w = new World((e, d) => { if (e === 'deployed') g = [d, w.ball.y]; }); w.feed(); w.plunge(p); for (let i = 0; i < 6000 && !g; i++) w.step(); return g; };
+  assert.equal(go(.62)[0], 3); assert(go(.2)[1] > 100); assert(go(1)[1] < 20); }
 console.log('OK');

@@ -16,9 +16,10 @@ export class World {
       this.seg(a, c, { w: .6, e: .5, sling: s.id });
     });
     // Einbahn: aus dem Tisch kommt keine Kugel zurück in den Startkanal
-    this.seg([60, 3], [60, 9.2], { w: .3, e: .3, oneWay: 1 });
+    this.seg([66.7, 3.5], [66.7, 11.4], { w: .3, e: .3, oneWay: 1 });
     // Klappen wirken nur von oben: vom Katapult hochgeschossene Kugeln kommen immer durch
-    this.flaps = Object.fromEntries(T.flaps.map(f => { const s = this.seg(f.a, f.b, { w: .45, e: .3, flap: f.id, on: false }), l = Math.sqrt(s.l2), k = s.dx > 0 ? 1 : -1; s.nx = s.dy / l * k; s.ny = -s.dx / l * k; return [f.id, s]; }));
+    const top = (f, on) => { const s = this.seg(f.a, f.b, { w: .45, e: .3, flap: f.id || 'gate', on }), l = Math.sqrt(s.l2), k = s.dx > 0 ? 1 : -1; s.nx = s.dy / l * k; s.ny = -s.dx / l * k; return s; };
+    this.flaps = Object.fromEntries(T.flaps.map(f => [f.id, top(f, false)])); T.gates.forEach(g => top(g, true));
     this.targets = {};
     T.targets.forEach(t => { this.targets[t.id] = this.seg([t.ax, t.ay], [t.bx, t.by], { w: .45, e: .45, target: t.id, drop: t.drop, on: true }); });
     this.bumpers = T.bumpers.map(b => ({ ...b, hit: 0 }));
@@ -39,7 +40,7 @@ export class World {
   // p 0..1: die Steighöhe wächst linear, dadurch ist der Skill Shot gut dosierbar
   plunge(p) {
     const b = this.ball; if (!b || b.mode !== 'lane') return;
-    b.mode = 'launch'; b.s = 0; b.v = Math.sqrt(2 * GRAV * (60 + p * 116)); b.gates = 0; b.passed = false;
+    b.mode = 'launch'; b.s = 0; b.v = Math.sqrt(2 * GRAV * (45 + p * 150)); b.gates = 0; b.passed = false;
     this.emit('launch', p);
   }
   free(x, y, vx, vy) { Object.assign(this.ball, { mode: 'free', x, y, z: 0, vx, vy, still: 0 }); }
@@ -73,15 +74,17 @@ export class World {
     if (b.v > 0) {
       if (q.y < T.CHUTE_EXIT_Y) b.passed = true;
       while (b.gates < 6 && q.y < T.SKILL_Y[b.gates]) this.emit('gate', b.gates++);
-      if (b.s >= T.launch.len) { this.free(57.4, 6.3, -Math.min(130, b.v), 0); this.emit('deployed', b.gates); }
-    } else if (b.passed && q.y >= T.CHUTE_EXIT_Y) { this.free(89.8, T.CHUTE_EXIT_Y - 1, -75 + rnd(12), -30); this.emit('deployed', b.gates); }
+      if (b.s >= T.launch.len) { const v = Math.min(130, Math.max(45, b.v)); this.free(q.x - 1.4, q.y - .3, q.dx * v, q.dy * v); this.emit('deployed', b.gates); }
+    } else if (b.passed && q.y >= T.CHUTE_EXIT_Y) { this.free(89.8, T.CHUTE_EXIT_Y, -75 + rnd(12), -20); this.emit('deployed', b.gates); }
     else if (b.s <= 0) { b.mode = 'lane'; b.s = 0; b.v = 0; b.x = 95.7; b.y = 168; this.emit('back'); }
   }
   rampStep(b, dt) {
-    const p = T.railAt(T.ramp, b.s); b.v += GRAV * .8 * p.dy * dt; b.v *= 1 - .12 * dt; b.s += b.v * dt;
-    const q = T.railAt(T.ramp, b.s); b.x = q.x; b.y = q.y; b.z = q.z; b.vx = q.dx * b.v; b.vy = q.dy * b.v;
-    if (b.s >= T.ramp.len) { this.free(q.x, q.y, 25 + rnd(20), 10); this.emit('ramp'); }
-    else if (b.s <= 0) { this.free(31, 91.6, rnd(4), Math.max(15, -b.v)); }
+    const R = b.rail === 'drop' ? T.drop : T.ramp, up = R === T.ramp;
+    // bergauf bremst die Rampe stärker, als die Tischneigung hergibt: Schwache Schüsse rollen zurück
+    const p = T.railAt(R, b.s); b.v += GRAV * (up && p.dy < 0 ? 2.5 : .5) * p.dy * dt; b.v *= 1 - (up ? .3 : .8) * dt; b.s += b.v * dt;
+    const q = T.railAt(R, b.s); b.x = q.x; b.y = q.y; b.z = q.z; b.vx = q.dx * b.v; b.vy = q.dy * b.v;
+    if (b.s >= R.len) { if (up) { this.free(q.x, q.y, rnd(45), 35); this.emit('ramp'); } else this.free(q.x, q.y, rnd(3), Math.min(60, b.v)); }
+    else if (b.s <= 0) this.free(35.2, 91.4, rnd(4), Math.max(15, -b.v));
   }
   freeStep(b, dt) {
     b.vy += GRAV * dt; const d = 1 - .10 * dt; b.vx *= d; b.vy *= d;
@@ -100,7 +103,7 @@ export class World {
       else if (v > 30) this.emit('wall', v);
     }
     // Wer zu lange oben zwischen den Bumpern pendelt, bekommt ab 4 s immer schwächere Stöße (ab 8 s keine) und fällt heraus
-    if (b.y < 50 || b.x > 42 && b.y < 62) b.top = (b.top || 0) + dt; else if (b.y > 66) b.top = 0; const power = Math.min(1, Math.max(0, (8 - (b.top || 0)) / 4));
+    const deck = b.x < 24 && b.y > 80 && b.y < 122; if (b.y < 76 || deck) b.top = (b.top || 0) + dt; else if (b.y > 80) b.top = 0; const power = Math.min(1, Math.max(0, (8 - (b.top || 0)) / 4));
     for (const c of this.bumpers) {
       const nx = b.x - c.x, ny = b.y - c.y, R = T.BALL_R + c.r, d2 = nx * nx + ny * ny;
       if (d2 >= R * R) continue;
@@ -125,7 +128,7 @@ export class World {
       this.bounce(b, nx, ny, l, R, f.w ? .42 : .3, -w * py2, w * px);
     }
     // Kontakte
-    for (const r of T.rolls) this.zone('r' + r.id, b, r, r.r, () => this.emit('roll', r.id));
+    T.rolls.forEach((r, i) => this.zone('r' + i, b, r, r.r, () => this.emit('roll', r.id)));
     for (const s of this.spin) if ((py - s.y) * (b.y - s.y) < 0 && Math.abs(b.x - s.x) < s.hw) { s.w = -b.vy * .28; s.a += .01; this.emit('flag', s.id); }
     for (const id in this.holes) {
       const h = this.holes[id]; if (!h.active || this.t < h.lock) continue;
@@ -135,7 +138,8 @@ export class World {
       if (l < h.r && (!h.vmax || Math.hypot(b.vx, b.vy) < h.vmax)) { Object.assign(b, { mode: 'held', x: h.x, y: h.y, z: -1.4, vx: 0, vy: 0, outAt: 0, hole: id }); this.emit('hole', id); return; }
     }
     const I = T.RAMP_IN;
-    if (b.vy < -20 && py >= I.y && b.y < I.y && b.x > I.x0 - 1 && b.x < I.x1 + 1) { b.mode = 'ramp'; b.s = 0; b.v = Math.hypot(b.vx, b.vy); this.emit('rampIn'); return; }
+    if (b.vy < -20 && py >= I.y && b.y < I.y && b.x > I.x0 - 1 && b.x < I.x1 + 1) { b.mode = 'ramp'; b.rail = 'ramp'; b.s = 0; b.v = Math.hypot(b.vx, b.vy); b.top = 0; this.emit('rampIn'); return; }
+    const D = T.DROP_IN; if (b.y > D.y && b.y < 122 && b.x > D.x0 && b.x < D.x1) { b.mode = 'ramp'; b.rail = 'drop'; b.s = 0; b.v = Math.max(25, Math.min(80, b.vy)); b.top = 0; return; }
     if (!this.dead) for (const k of T.kickers) if (this.kick[k.id] && Math.abs(b.x - k.x) < 3.8 && b.y > k.y && b.y < k.y + 6) {
       b.x = k.x; b.y = k.y; b.vx = rnd(3); b.vy = -(265 + Math.random() * 45); this.kick[k.id] = false; this.emit('kicker', k.id);
     }

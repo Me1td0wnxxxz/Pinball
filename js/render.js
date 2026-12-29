@@ -64,11 +64,15 @@ export class View {
     // Klappen: grün = zu, gelb blinkend = öffnet gleich, rot = offen
     this.flapM = T.flaps.map(f => { const L = Math.hypot(f.b[0] - f.a[0], f.b[1] - f.a[1]), m = this.std(0x52e86b, { emissive: 0x52e86b, emissiveIntensity: .7 }), g = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(L, 3.6, .9), m); b.position.set(L / 2, 2.2, 0); g.add(b); const pin = new THREE.Mesh(new THREE.CylinderGeometry(.8, .8, 5, 14), metal); pin.position.y = 2.5; g.add(pin); g.position.set(X(f.a[0]), 0, Z(f.a[1])); S.add(g);
       return { g, m, id: f.id, shut: -Math.atan2(f.b[1] - f.a[1], f.b[0] - f.a[0]), open: -Math.PI / 2, a: 0 }; });
-    // Startrampe: gläsernes Band mit Metallholmen
-    const P = T.ramp.P, pos = [], idx = [], L = [], Rr = [], hw = 3.3; P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * hw, ny = dx / l * hw, y = p[2] + .15; pos.push(X(p[0] + nx), y, Z(p[1] + ny), X(p[0] - nx), y, Z(p[1] - ny)); L.push(new V3(X(p[0] + nx), y + 1.6, Z(p[1] + ny))); Rr.push(new V3(X(p[0] - nx), y + 1.6, Z(p[1] - ny))); if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } });
-    const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setIndex(idx); rg.computeVertexNormals();
-    this.add(rg, new THREE.MeshStandardMaterial({ color: 0x7de3e1, transparent: true, opacity: .3, side: 2, roughness: .1, metalness: .2, depthWrite: false }), 0, 0, 0, false).renderOrder = 5;
-    [L, Rr].forEach(a => this.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(a), 90, .3, 6), metal)); for (const i of [22, 34, 46]) if (P[i]) this.add(new THREE.CylinderGeometry(.3, .3, P[i][2], 8), metal, X(P[i][0]) - 2.4, P[i][2] / 2, Z(P[i][1]));
+    // Einbahn-Tore: am Ende des Startkanals und über der linken Bahn
+    for (const [a, b] of [...T.gates.map(o => [o.a, o.b]), [[66.7, 5], [66.7, 11.4]]]) { const o = this.add(new THREE.BoxGeometry(Math.hypot(b[0] - a[0], b[1] - a[1]), 2.6, .5), this.std(0xfff2d6, { emissive: 0xfff2d6, emissiveIntensity: .35 }), X((a[0] + b[0]) / 2), 3.4, Z((a[1] + b[1]) / 2)); o.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]); }
+    // Startrampe und Auslauf des Bumper-Decks: gläserne Bänder mit Metallholmen
+    for (const [R, hw, op] of [[T.ramp, 3.2, .42], [T.drop, 2.3, .4]]) {
+      const P = R.P, pos = [], idx = [], L = [], Rr = []; P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * hw, ny = dx / l * hw, y = p[2] + .15; pos.push(X(p[0] + nx), y, Z(p[1] + ny), X(p[0] - nx), y, Z(p[1] - ny)); L.push(new V3(X(p[0] + nx), y + 1.6, Z(p[1] + ny))); Rr.push(new V3(X(p[0] - nx), y + 1.6, Z(p[1] - ny))); if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } });
+      const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setIndex(idx); rg.computeVertexNormals();
+      this.add(rg, new THREE.MeshStandardMaterial({ color: 0xc88bff, transparent: true, opacity: op, side: 2, roughness: .1, metalness: .2, depthWrite: false }), 0, 0, 0, false).renderOrder = 5;
+      [L, Rr].forEach(a => this.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(a), 90, .3, 6), metal));
+    }
     // Abflusssperre, Startfeder
     this.block = this.add(new THREE.CylinderGeometry(1.6, 1.7, 5, 20), this.std(0x52e86b, { emissive: 0x52e86b, emissiveIntensity: .6 }), X(T.blocker.x), -3, Z(T.blocker.y), false);
     this.rod = this.add(new THREE.CylinderGeometry(.6, .6, 14, 12).rotateX(Math.PI / 2), metal, X(95.7), 1.8, Z(177.2), false); this.knob = this.add(new THREE.CylinderGeometry(1.5, 1.5, 1.2, 20).rotateX(Math.PI / 2), coral, X(95.7), 1.8, Z(170.4), false);

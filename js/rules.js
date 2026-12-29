@@ -91,7 +91,7 @@ export class Game {
 
   // ---- Missionen
   showSelect() {
-    if (this.s.fuel <= 0) this.mText = 'Kein Treibstoff – Schacht links oder Bonusbahn rechts!';
+    if (this.s.fuel <= 0) this.mText = 'Kein Treibstoff – Schacht rechts oder Bonusbahn links!';
     else if (this.s.sel) this.mText = `${MISSIONS[this.s.sel].name}: Startrampe hinauf zum Annehmen`;
     else this.mText = 'Missionsziele treffen, um eine Mission zu wählen';
   }

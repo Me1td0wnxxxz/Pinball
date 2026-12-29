@@ -1,17 +1,17 @@
-// Fallkarte Start-Bumper: Kugel fällt bei x aus den Startbahnen – Anteil ohne Berührung und mittlere Trefferzahl
+// Taschen-Suche: Kugeln fallen von überall auf den Tisch (Flipper ruhen) und müssen unten ankommen, ohne irgendwo zu klemmen.
+//   node tests/drop.mjs [Sekunden Rechenzeit] [Teil]
 import { World } from '../js/physics.js';
 import * as T from '../js/table.js';
 import assert from 'node:assert';
-const old = [[17, 31, 3.8], [31, 31, 3.8], [24, 41, 3.8]], cur = T.bumpers.filter(b => b.g === 'launch').map(b => [b.x, b.y, b.r]);
-function run(label, pos) {
-  T.bumpers.filter(b => b.g === 'launch').forEach((b, i) => { [b.x, b.y, b.r] = pos[i]; }); let row = [], n0 = 0, N = 0, hits = 0, mid = 0, midN = 0;
-  for (let x = 4; x <= 39; x += 1.75) { let miss = 0, n = 0;
-    for (const vx of [-30, -15, -5, 5, 15, 30]) for (const vy of [20, 50, 90]) { let h = 0, w = new World((e, d) => { if (e === 'bumper' && +d.slice(-1) > 4) h++; }); w.feed(); w.free(x, 22.5, vx, vy); for (let i = 0; i < 6000 && w.ball?.mode === 'free' && w.ball.y < 57 && w.ball.x < 41; i++) w.step(); n++; if (!h) miss++; hits += h; if (x > 13 && x < 33) { midN++; if (!h) mid++; } }
-    row.push(Math.round(miss / n * 100)); n0 += miss; N += n; }
-  console.log(label, 'ohne Treffer', (n0 / N * 100).toFixed(1) + '%', '| aus den Bahnen', (mid / midN * 100).toFixed(1) + '%', '| Treffer/Besuch', (hits / N).toFixed(1), '| je x:', row.join(' ')); return { all: n0 / N, lanes: mid / midN };
+let seed = 7919 * (+process.argv[3] || 1); const R = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const inside = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
+const near = (x, y) => { const w = near.w ||= new World(() => {}); return w.segs.some(s => { let t = ((x - s.ax) * s.dx + (y - s.ay) * s.dy) / s.l2; t = Math.max(0, Math.min(1, t)); return Math.hypot(x - s.ax - s.dx * t, y - s.ay - s.dy * t) < T.BALL_R + s.w; }) || T.bumpers.some(b => Math.hypot(x - b.x, y - b.y) < b.r + T.BALL_R); };
+const solid = (x, y) => near(x, y) || [...T.islands, ...T.slings.map(s => s.pts)].some(p => inside(p, x, y)) || (y < 52 && ((x - 55) / 38.5) ** 2 + ((y - 52) / 43.5) ** 2 > 1 && x > 30.6) || (x < 30.6 && y < 28 && Math.hypot(x - 16, y - 19) > 13) || x > 91 || x < 3;
+const end = Date.now() + (+process.argv[2] || 20) * 1000, at = {}, start = {}; let n = 0, un = 0, slow = 0;
+while (Date.now() < end) {
+  const x = 3 + R() * 88, y = 8 + R() * 140; if (solid(x, y)) continue; n++;
+  const w = new World((e, d) => { if (e === 'hole') w.release(d, .1); if (e === 'unstick') { un++; const k = d.map(v => Math.round(v / 2) * 2) + ''; at[k] = (at[k] || 0) + 1; start[k] ||= [x, y].map(Math.round) + ''; } });
+  w.kick.kickL = w.kick.kickR = false; w.feed(); w.free(x, y, R() * 160 - 80, R() * 160 - 80); let s = 0; for (; s < 40000 && w.ball; s++) w.step(); if (w.ball) { slow++; const k = 'ENDE ' + [w.ball.x, w.ball.y].map(Math.round); at[k] = (at[k] || 0) + 1; }
 }
-if (process.argv[2]) run('altes Layout', old);
-const r = run('aktuell', cur); assert(r.lanes < .02, 'Kugeln fallen ungebremst durch die Start-Bumper');
-// Keine Taschen: Jeder Spalt neben einem Start-Bumper ist breiter als die Kugel
-const B = cur; for (const [i, a] of B.entries()) for (const b of B.slice(i + 1)) assert(Math.hypot(a[0] - b[0], a[1] - b[1]) - a[2] - b[2] > 2 * T.BALL_R + .5, 'Spalt zwischen Bumpern zu eng');
-assert(41 - B[1][0] - B[1][2] > 2 * T.BALL_R + .8, 'Spalt zur Trennwand zu eng');
+const rate = un / n; console.log(`${n} Kugeln, freigerüttelt ${un}, nach 40 s noch im Spiel ${slow}`, Object.entries(at).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => `${k}: ${v} (von ${start[k] || '-'})`).join('  '));
+assert(slow / n < .01 && rate < .01, 'Tasche im Tisch');

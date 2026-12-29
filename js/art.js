@@ -15,10 +15,9 @@ export function paintField(scale) {
   // Nebel
   for (let i = 0; i < 26; i++) { const x = R() * 95, y = R() * 95, r = 8 + R() * 20, n = g.createRadialGradient(x, y, 0, x, y, r), h = [285, 325, 205][i % 3]; n.addColorStop(0, `hsla(${h},80%,55%,.20)`); n.addColorStop(1, `hsla(${h},80%,40%,0)`); g.fillStyle = n; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
   for (let i = 0; i < 520; i++) { const y = R() * 180, r = .08 + R() ** 5 * .5; g.fillStyle = `rgba(255,${225 + R() * 30 | 0},${200 + R() * 55 | 0},${.3 + R() * .7})`; g.beginPath(); g.arc(R() * 93, y, r, 0, 7); g.fill(); }
-  // Ringplanet oben
-  planet(g, 72, 24, 8.5, ['#ffb056', '#ff7f50', '#f2545b', '#a8327a'], true);
-  planet(g, 47, 47.5, 4.6, ['#7de3e1', '#3fa7c9', '#2b6ca8', '#253a7c']);
-  planet(g, 10, 72, 0.1, ['#fff']);
+  // Ringplanet im Bumperfeld, kleiner Planet in der Nische
+  planet(g, 49, 42, 6.2, ['#ffb056', '#ff7f50', '#f2545b', '#a8327a'], true);
+  planet(g, 27, 57, 4.4, ['#7de3e1', '#3fa7c9', '#2b6ca8', '#253a7c']);
   // Kommandokreis: Sonnenringe
   [['#f2545b', 25], ['#ff7f50', 23.2], ['#ffb056', 21.4], ['#ffdf8e', 19.6]].forEach(([k, r]) => { g.fillStyle = k; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); });
   const d = g.createRadialGradient(cx, cy, 2, cx, cy, 18); d.addColorStop(0, '#05030f'); d.addColorStop(.4, '#170b3c'); d.addColorStop(1, '#241051'); g.fillStyle = d; g.beginPath(); g.arc(cx, cy, 18, 0, 7); g.fill();
@@ -26,17 +25,28 @@ export function paintField(scale) {
   g.lineWidth = .18; for (let i = 0; i < 9; i++) { const a = (i * 40 - 70) * Math.PI / 180; g.beginPath(); g.moveTo(cx + 6.4 * Math.cos(a), cy + 6.4 * Math.sin(a)); g.lineTo(cx + 12.6 * Math.cos(a), cy + 12.6 * Math.sin(a)); g.stroke(); }
   // Bahnen
   const lane = (x, y, w, h, k) => { g.fillStyle = k; g.beginPath(); g.roundRect(x, y, w, h, 1.4); g.fill(); };
-  lane(3, 58, 4.8, 44, 'rgba(6,3,24,.72)'); lane(94.2, 8, 3.2, 164, 'rgba(6,3,24,.72)'); lane(59, 72, 5.6, 24, 'rgba(6,3,24,.55)'); lane(67, 80, 5.8, 12, 'rgba(90,10,30,.6)'); lane(10.4, 88, 5.6, 11, 'rgba(110,80,0,.5)');
-  lane(2.4, 130, 4.8, 27, 'rgba(120,20,40,.55)'); lane(87, 130, 4.8, 27, 'rgba(120,20,40,.55)'); lane(11.2, 129, 5.6, 17, 'rgba(6,3,24,.5)'); lane(77.2, 129, 5.6, 17, 'rgba(6,3,24,.5)');
+  // Startkanal und Treibstoffschacht folgen ihren Bögen
+  const strip = (pts, w, k) => { g.strokeStyle = k; g.lineWidth = w; g.lineCap = 'butt'; g.lineJoin = 'round'; path(g, pts); g.stroke(); };
+  strip(T.launch.P, 4.6, 'rgba(6,3,24,.72)'); strip([[74.5, 73], [79, 64], ...T.rolls.filter(r => /^fuel/.test(r.id)).map(r => [r.x, r.y]), [66.5, 21.5]], 5.4, 'rgba(6,3,24,.6)');
+  // Flammenschweif vor dem Treibstoffschacht, Leuchtspur vor dem Hyperraum
+  [['#f2545b', 1], ['#ff7f50', .68], ['#ffdf8e', .36]].forEach(([k, f]) => { g.fillStyle = k; g.globalAlpha = .75; const c = (u, v) => [72 + u * 3.6 * f * .9 + v * .42, 76 - v * .9 + (1 - f) * -3]; path(g, [c(-1, 9), c(-1.15, 3), c(-1.9, -2), c(-1, -3), c(-1.3, -9), c(-.3, -6), c(0, -14), c(.4, -6), c(1.1, -8), c(.9, -2), c(1.4, 0), c(1.1, 9)], true); g.fill(); g.globalAlpha = 1; });
+  [['#3f6ff2', 6.4], ['#7de3e1', 3.4]].forEach(([k, w]) => { g.globalAlpha = .55; strip([[17, 81.5], [22.4, 89.2], [27.4, 96.8]], w, k); g.globalAlpha = 1; });
+  // Bumper-Deck
+  g.fillStyle = '#5b2b9e'; path(g, [[1.5, 64], [8, 76], [13, 81.5], [20.8, 90], [24, 99.5], [24, 112], [14.5, 122], [9, 122], [1.5, 114.5]], true); g.fill();
+  g.fillStyle = 'rgba(200,139,255,.35)'; path(g, [[12.6, 84], [15, 104], [12, 119], [9, 104]], true); g.fill();
+  lane(2.4, 130, 4.8, 27, 'rgba(120,20,40,.55)'); lane(87, 130, 4.8, 27, 'rgba(120,20,40,.55)'); lane(8.8, 129, 4.4, 17, 'rgba(6,3,24,.5)'); lane(14.8, 129, 4.4, 17, 'rgba(6,3,24,.5)'); lane(77.2, 129, 5.6, 17, 'rgba(6,3,24,.5)');
+  lane(2.3, 45.5, 5.4, 16, 'rgba(6,3,24,.6)'); lane(75.9, 95.6, 5, 9, 'rgba(90,10,30,.6)'); [41.6, 48, 54.6].forEach(x => lane(x - 2.4, 25, 4.8, 8.5, 'rgba(6,3,24,.5)'));
   // Bumpersockel
   T.bumpers.forEach(b => { g.fillStyle = 'rgba(6,3,24,.6)'; g.beginPath(); g.arc(b.x, b.y, b.r + 2, 0, 7); g.fill(); g.strokeStyle = b.g === 'attack' ? '#7de3e1' : '#ffb056'; g.lineWidth = .4; g.stroke(); });
   // Bodenstreifen Richtung Abfluss
   ['#f2545b', '#ff7f50', '#ffb056'].forEach((k, i) => { g.strokeStyle = k; g.lineWidth = 1.1; path(g, [[33 + i * 2.2, 180], [47, 166 + i * 3.2], [61 - i * 2.2, 180]]); g.stroke(); });
+  // Raumkrümmer: Stern auf dem Boden
+  { const w = T.rolls.find(r => r.id === 'warp'); g.fillStyle = '#7de3e1'; g.globalAlpha = .8; path(g, Array.from({ length: 16 }, (_, i) => { const r = i % 2 ? 1.1 : i % 4 ? 2.1 : 3.3, a = i * Math.PI / 8; return [w.x + r * Math.cos(a), w.y + r * Math.sin(a)]; }), true); g.fill(); g.globalAlpha = 1; }
   // Lampenfassungen
   T.lamps.forEach(l => { g.fillStyle = 'rgba(5,2,18,.85)'; g.beginPath(); g.arc(l.x, l.y, l.size + .45, 0, 7); if (l.shape === 'o') g.fill(); });
   // Beschriftung
-  text(g, 'MISSION', 43.3, 95.4, 1.7, cream, 0, .1); text(g, 'BOOSTER', 20.4, 104.2, 1.6, cream); text(g, 'ORDEN', 79.8, 101.6, 1.7, cream, .68); text(g, 'BONUS', 88.4, 104.4, 1.6, cream); text(g, 'NOCHMAL', 47, 161, 1.7, cream, 0, .1);
-  text(g, 'GEFAHR', 14, 115, 1.7, '#ff9a8a', -Math.PI / 2, .3); text(g, 'GEFAHR', 80.5, 115, 1.7, '#ff9a8a', Math.PI / 2, .3);
+  text(g, 'BOOSTER', 45.6, 80.6, 1.6, cream, .28); text(g, 'ORDEN', 69.6, 91, 1.6, cream, 1.42); text(g, 'NOCHMAL', 47, 161, 1.7, cream, 0, .1);
+  text(g, 'EINTRITT', 48, 35.4, 1.4, cream, 0, .1); text(g, 'GEFAHR', 20.4, 60.6, 1.5, '#ff9a8a', 1.25, .2); text(g, 'GEFAHR', 63.8, 60.4, 1.5, '#ff9a8a', -1.3, .2);
   text(g, 'ORBIT CADET', 47, 146.6, 3.5, cream, 0, .5); g.restore();
   return c;
 }
@@ -52,13 +62,16 @@ function planet(g, x, y, r, cols, ring) {
 export function paintTops(scale) {
   const [c, g] = canvas(scale); g.fillStyle = '#2c1a63'; g.fillRect(0, 0, 100, 180);
   const pan = (pts, k) => { path(g, pts, true); g.fillStyle = k; g.fill(); };
-  // Insel links: Startrampen-Panorama
-  pan([[9, 57], [24, 50.5], [51, 73], [51, 83], [9, 102]], '#5b2183'); ['#f2545b', '#ff7f50', '#ffb056', '#ffdf8e'].forEach((k, i) => { g.fillStyle = k; g.beginPath(); g.arc(50, 86, 27 - i * 5, 0, 7); g.fill(); });
-  rocket(g, 17.5, 73, 1.05, .28); text(g, 'STARTRAMPE', 39, 77.7, 2.3, '#2b0f4a', .02, .1);
-  // Insel rechts
-  pan([[56, 60], [86, 60], [86, 100], [56, 100]], '#1f5f8f'); g.fillStyle = '#3fa7c9'; g.beginPath(); g.arc(79, 82, 9, 0, 7); g.fill(); g.fillStyle = '#7de3e1'; g.beginPath(); g.arc(79, 82, 5.6, 0, 7); g.fill();
-  text(g, 'TREIBSTOFF', 11.6, 74, 1.9, '#ffe9c4', -Math.PI / 2, .1);
-  text(g, 'HYPERRAUM', 69.5, 66.3, 2.1, '#ffe9c4', .22, .1); text(g, 'WURM', 79, 81, 2, '#0f2c52'); text(g, 'LOCH', 79, 83.4, 2, '#0f2c52');
+  // links: Panorama unter der Rampe
+  pan([[8, 46], [41, 46], [41, 95], [8, 95]], '#5b2183'); ['#f2545b', '#ff7f50', '#ffb056', '#ffdf8e'].forEach((k, i) => { g.fillStyle = k; g.beginPath(); g.arc(40, 88, 20 - i * 4, 0, 7); g.fill(); });
+  // Multiplikator-Insel, Sichel, Boosterinsel
+  pan([[25, 20], [40, 20], [40, 44], [25, 44]], '#7a2a86'); text(g, 'FELD ×', 34.6, 35, 1.7, '#ffe9c4', -.6);
+  pan([[57, 22], [79, 22], [79, 74], [57, 74]], '#1f5f8f'); g.fillStyle = '#3fa7c9'; g.beginPath(); g.arc(75, 52, 5, 0, 7); g.fill(); text(g, 'WURMLOCH', 70.7, 37.6, 1.25, '#ffe9c4', 1.0);
+  pan([[38, 59], [54, 59], [54, 74], [38, 74]], '#2b0f4a'); text(g, 'BOOSTER', 45.8, 68.4, 1.7, '#ffb056', .28);
+  // rechte Masse mit Sonnen und Rakete
+  const sky = g.createLinearGradient(0, 10, 0, 115); sky.addColorStop(0, '#1a0f45'); sky.addColorStop(1, '#4a1a5e'); g.fillStyle = sky; path(g, T.islands[4], true); g.fill();
+  [[88, 62, 4.6], [84, 24.5, 2.6]].forEach(([x, y, r]) => { const q = g.createRadialGradient(x, y, 0, x, y, r * 2); q.addColorStop(0, '#ffe9c4'); q.addColorStop(.3, '#ff9f6a'); q.addColorStop(1, 'rgba(242,84,91,0)'); g.fillStyle = q; g.fillRect(x - 2 * r, y - 2 * r, 4 * r, 4 * r); });
+  rocket(g, 85.6, 86, .95, .1); text(g, 'TREIBSTOFF', 86.6, 47, 1.8, '#ffe9c4', 1.45, .1);
   g.strokeStyle = 'rgba(255,233,196,.9)'; g.lineWidth = .55; T.islands.forEach(p => { path(g, p, true); g.stroke(); });
   T.slings.forEach(s => { const cx = s.pts.reduce((a, p) => a + p[0], 0) / 3, cy = s.pts.reduce((a, p) => a + p[1], 0) / 3; path(g, s.pts, true); g.fillStyle = '#f2545b'; g.fill(); path(g, s.pts.map(p => [cx + (p[0] - cx) * .6, cy + (p[1] - cy) * .6]), true); g.fillStyle = '#ffb056'; g.fill(); path(g, s.pts.map(p => [cx + (p[0] - cx) * .3, cy + (p[1] - cy) * .3]), true); g.fillStyle = '#ffdf8e'; g.fill(); });
   return c;
