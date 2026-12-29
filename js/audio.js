@@ -1,5 +1,5 @@
 // Alle Klänge werden live synthetisiert – keine Samples, keine fremden Aufnahmen.
-let ctx, master, mus, noiseBuf, last = {}, want = { sound: true, music: true }, mode = 0, step = 0, next = 0, timer;
+let ctx, master, mus, noiseBuf, last = {}, want = { sound: true, music: true }, mode = 0, song = 'space', step = 0, next = 0, timer;
 let broken = false;
 // Ton ist Beiwerk: Kann das Gerät keinen öffnen, läuft das Spiel stumm weiter
 export function unlock() {
@@ -18,6 +18,7 @@ function open() {
 export const suspend = () => ctx?.suspend()?.catch(() => {});
 export const setAudio = o => Object.assign(want, o);
 export const music = m => { mode = m; };
+export const style = id => { song = id; step = 0; };
 function tone(f0, f1, dur, type = 'square', vol = .2, at = 0, out = master) {
   const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain(); o.type = type;
   o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
@@ -37,6 +38,8 @@ const S = {
   gate: d => tone(420 * 1.19 ** d, 440 * 1.19 ** d, .09, 'square', .13), feed: () => { noise(.05, 300, .4); noise(.05, 420, .3, 1, 'bandpass', .12); }, launch: p => { noise(.18, 260, .7); tone(90, 260 + p * 300, .3, 'sawtooth', .16); },
   rampIn: () => tone(200, 700, .4, 'sawtooth', .07), ramp: () => seq([523, 659, 784, 1047], .06, 'square', .12), hyper: () => { tone(120, 1600, .9, 'sawtooth', .1); tone(123, 1640, .9, 'sawtooth', .1); noise(.9, 1200, .1, 3); },
   warp: () => { tone(1400, 180, .5, 'sine', .3); tone(1420, 140, .55, 'triangle', .14); }, eject: () => { noise(.09, 420, .55); tone(120, 420, .1, 'square', .14); }, kick: () => { noise(.14, 320, .8); tone(100, 900, .25, 'sawtooth', .14); },
+  bell: () => { tone(2093, 2093, .5, 'sine', .22); tone(3136, 3136, .35, 'sine', .1); }, heart: () => { [0, .18, .7, .88].forEach((d, i) => tone(i % 2 ? 62 : 74, 40, .16, 'sine', .7, d)); seq([523, 659, 784, 988, 1047], .09, 'triangle', .22); },
+  bird: () => [0, .16, .3].forEach((d, i) => { tone(2300 + i * 260, 3300, .07, 'sine', .16, d); tone(3300, 2500, .07, 'sine', .14, d + .07); }), owl: () => { tone(392, 350, .22, 'sine', .4); tone(392, 330, .42, 'sine', .4, .32); }, splash: () => { noise(.28, 1100, .5, .7); noise(.16, 2600, .22, 1, 'bandpass', .06); }, bee: () => { tone(196, 262, .9, 'sawtooth', .1); tone(202, 270, .9, 'sawtooth', .1); }, wind: () => { noise(.9, 420, .35, 2); noise(.7, 700, .22, 3, 'bandpass', .3); }, photo: () => { noise(.03, 3800, .5); noise(.05, 2200, .4, 1, 'bandpass', .09); seq([1047, 1319], .06, 'triangle', .16); },
   out: () => tone(420, 160, .4, 'triangle', .3), drain: () => { tone(400, 55, .9, 'sawtooth', .14); noise(.3, 200, .4); }, fuel: () => seq([392, 523, 659], .05, 'triangle', .26), low: () => seq([880, 0, 880, 0, 880], .08, 'square', .12),
   select: () => seq([784, 1047], .07, 'square', .11), accept: () => seq([392, 523, 659, 784, 1047], .07, 'square', .14), step: () => seq([659, 880, 1175], .06, 'square', .13), abort: () => seq([392, 330, 262, 196], .12, 'sawtooth', .1),
   mission: () => seq([523, 523, 523, 698, 880, 784, 1047], .1, 'square', .15), promote: () => { seq([523, 659, 784, 1047, 784, 1047, 1319], .12, 'square', .15); seq([262, 0, 392, 0, 523, 0, 659], .12, 'triangle', .25); },
@@ -48,9 +51,20 @@ export function sound(n, a) {
 // Eigene Hintergrundmusik: Bass + Arpeggio, in Missionen schneller und dichter
 const CH = [[45, 57, 60, 64], [41, 53, 57, 60], [48, 55, 60, 64], [43, 55, 59, 62]], hz = m => 440 * 2 ** ((m - 69) / 12);
 function sched() { try { beat(); } catch (e) { console.warn(e); clearInterval(timer); } }
+// Hotel: Shuffle im Zwölftakter, Kontrabass und Vibraphon. Natur: ruhige Pentatonik.
+const BLUES = [45, 45, 45, 45, 50, 50, 45, 45, 52, 50, 45, 52], PENTA = [0, 2, 4, 7, 9, 12, 14, 16];
+function hotelBeat(at, d) {
+  const i = step % 12, r = BLUES[Math.floor(step / 12) % 12], w = [0, 4, 7, 9][i / 3]; if (i % 3 === 0) tone(hz(r - 12 + w), hz(r - 12 + w), d * 2.6, 'triangle', .95, at, mus);
+  if (i % 3 === 2 && (mode || i === 5 || i === 11)) for (const n of [4, 7, 10]) tone(hz(r + 12 + n), hz(r + 12 + n), d * 1.2, 'sine', .3, at, mus); const m = [0, 3, 4, 7, 9, 7][(step * 5 >> 1) % 6]; if (mode ? i % 3 !== 1 : i === 0 || i === 8) tone(hz(r + 24 + m), hz(r + 24 + m), d * 2.4, 'triangle', .26, at, mus);
+}
+function natureBeat(at, d) {
+  const i = step % 16, r = [48, 53, 45, 55][(step >> 5) % 4]; if (i === 0) { tone(hz(r - 12), hz(r - 12), d * 15, 'sine', .8, at, mus); tone(hz(r + 7), hz(r + 7), d * 15, 'sine', .3, at, mus); }
+  if (mode ? i % 2 === 0 : [0, 3, 6, 10, 12].includes(i)) { const n = 60 + PENTA[(step * 7 + (step >> 4) * 3) % 8]; tone(hz(n), hz(n), d * 4, 'triangle', .34, at, mus); if (i % 4 === 0) tone(hz(n + 12), hz(n + 12), d * 3, 'sine', .14, at + d * .5, mus); }
+}
 function beat() {
   if (!ctx || ctx.state !== 'running') return; if (!want.music) { next = 0; return; } if (next < ctx.currentTime) next = ctx.currentTime + .05;
   while (next < ctx.currentTime + .2) {
+    if (song !== 'space') { const at = next - ctx.currentTime, d = song === 'hotel' ? (mode ? .125 : .155) : mode ? .13 : .2; (song === 'hotel' ? hotelBeat : natureBeat)(at, d); step++; next += d; continue; }
     const d = mode ? .125 : .17, c = CH[(step >> 4) % 4], at = next - ctx.currentTime, i = step % 16;
     if (i % 4 === 0 || mode && i % 4 === 2) tone(hz(c[0] - 12 + (i === 12 ? 7 : 0)), hz(c[0] - 12), d * 2.2, 'triangle', .9, at, mus);
     if (mode || i % 2 === 0) tone(hz(c[1 + [0, 1, 2, 1, 2, 0, 1, 2][i % 8]] + (i > 7 ? 12 : 0)), hz(c[1 + [0, 1, 2, 1, 2, 0, 1, 2][i % 8]] + (i > 7 ? 12 : 0)), d * 1.6, 'square', .22, at, mus);

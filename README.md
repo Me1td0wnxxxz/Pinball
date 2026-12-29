@@ -1,6 +1,6 @@
 # Orbit Cadet Pinball
 
-Weltraum-Flipper für den Browser, nach dem Spielprinzip von „3D Pinball – Space Cadet" aus Windows XP. Läuft auf Handy, Tablet und PC, ohne Build-Schritt.
+Flipper mit drei Tischen für den Browser: **Orbit Cadet** (Weltraum), **Heartbreak Hotel** und **Wilde Natur**. Der erste folgt dem Spielprinzip von „3D Pinball – Space Cadet" aus Windows XP. Läuft auf Handy, Tablet und PC, ohne Build-Schritt.
 
 ## Starten
 
@@ -27,7 +27,9 @@ Ein Doppelklick auf `index.html` reicht nicht: Browser laden JavaScript-Module n
 |---|---|
 | `js/table.js` | Geometrie: Wände, Ziele, Bumper, Rampe, Lampen (Physik *und* Grafik lesen dieselben Daten) |
 | `js/physics.js` | Kugelphysik mit 1000 Schritten pro Sekunde |
-| `js/rules.js` | Missionen, Ränge, Punkte, Boni, Spielerwechsel |
+| `js/kit.js`, `js/core.js` | Baukasten und Spielkern aller Tische |
+| `js/boards/` | neue Tische: Geometrie und Regeln (`hotel.js`, `nature.js`), Grafik (`*-art.js`), Auftragssystem (`quest.js`), Verzeichnis (`index.js`) |
+| `js/rules.js` | Weltraumtisch: Missionen, Ränge, Punkte, Boni, Spielerwechsel |
 | `js/render.js`, `js/art.js` | 3D-Darstellung (Three.js) und gezeichnete Tischgrafik |
 | `js/online.js`, `js/config.js` | weltweite Bestenliste und ihre Zugangsdaten |
 | `js/audio.js` | synthetisierte Klänge und Musik |
@@ -39,6 +41,8 @@ Ein Doppelklick auf `index.html` reicht nicht: Browser laden JavaScript-Module n
 2. *SQL Editor* öffnen, den Inhalt von [`supabase/setup.sql`](supabase/setup.sql) einfügen, *Run*.
 3. Projekt-URL und **Publishable key** in [`js/config.js`](js/config.js) eintragen. Niemals den Secret key.
 
+Jeder Tisch hat seine eigene Liste. Nach einem Update mit neuen Tischen Schritt 2 noch einmal ausführen; vorhandene Einträge bleiben erhalten.
+
 Ohne Eintrag bleibt es bei der Liste auf dem Gerät. Die Tabelle ist per Row Level Security gesperrt; Lesen und Eintragen gehen nur über zwei geprüfte Funktionen. Da das Spiel im Browser läuft, sind erfundene Punkte trotzdem nicht völlig auszuschließen. Einträge löschst du im *Table Editor*.
 
 ## Tests
@@ -48,6 +52,7 @@ node tests/sim.mjs 30     # Bot spielt 30 Partien: nichts hängt, jedes Element 
 node tests/flow.mjs v     # Spielfluss: Ballzeit, Verlustwege, Ereignisse je Kugel
 node tests/drop.mjs       # Taschen-Suche: Bleibt irgendwo eine Kugel hängen?
 node tests/stamp.mjs      # vor jedem Veröffentlichen: Cache-Version setzen
+node tests/tische.mjs hotel v   # neue Tische (hotel, nature): Schusskarte, Bot, Aufträge
 node tests/fuzz.mjs       # Belastungstest: Wände, Regeln, Fehlerfälle
 node tests/shots.mjs      # Schusskarte der Flipper
 node tests/ui.cjs         # UI-Härtetest (braucht Playwright): Displaygrößen, defekter Speicher, Neuladen, Grafikverlust …

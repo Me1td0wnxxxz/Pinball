@@ -1,12 +1,8 @@
 // Geometrie des Tisches. Einheiten: Breite 100, Länge 180, y zeigt nach unten (zum Spieler).
 // Physik und Darstellung lesen beide diese Daten – es gibt keine zweite Wahrheit.
-export const W = 100, H = 180, BALL_R = 1.8, MX = 94; // MX: Spiegelachse x' = MX - x
-
-const arc = (cx, cy, r, a0, a1, n, ry = r) => Array.from({ length: n + 1 }, (_, i) => {
-  const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180;
-  return [cx + r * Math.cos(a), cy + ry * Math.sin(a)];
-});
-const mir = pts => pts.map(([x, y]) => [MX - x, y]);
+import { arc, mir, bank, rail, lampKit, front as frontOf } from './kit.js';
+export { W, H, BALL_R, MX, FL_REST, FL_UP } from './kit.js';
+export const id = 'space';
 
 // Offene Wandzüge. Der Startkanal läuft als großer Bogen über den Tisch und mündet oben links in die Bumper-Nische.
 export const walls = [
@@ -54,19 +50,6 @@ export const bumpers = [
   { id: 'bump7', x: 12, y: 110.8, r: 2.7, g: 'launch' },
 ];
 
-// Zielbank: drei Ziele auf der Strecke P→Q, um `off` Richtung `ref` versetzt
-function bank(ids, P, Q, ref, off, drop, g) {
-  const dx = Q[0] - P[0], dy = Q[1] - P[1], L = Math.hypot(dx, dy);
-  let nx = dy / L, ny = -dx / L;
-  if (nx * (ref[0] - P[0]) + ny * (ref[1] - P[1]) < 0) { nx = -nx; ny = -ny; }
-  const cell = L / ids.length;
-  return ids.map((id, i) => {
-    const a = (i * cell + .55) / L, b = ((i + 1) * cell - .55) / L;
-    return { id, g, drop, nx, ny,
-      ax: P[0] + dx * a + nx * off, ay: P[1] + dy * a + ny * off,
-      bx: P[0] + dx * b + nx * off, by: P[1] + dy * b + ny * off };
-  });
-}
 const mid = [47, 125];
 export const targets = [
   ...bank(['boost1', 'boost2', 'boost3'], [39.4, 69.6], [50.6, 72.9], mid, 1.5, true, 'boost'),
@@ -99,7 +82,7 @@ export const holes = [
   { id: 'wormY', x: 27.6, y: 31.4, r: 2.5, out: [-45, 25], col: 0xffd23f },
   { id: 'wormR', x: 78.4, y: 98.8, r: 2.5, out: [-14, 90], col: 0xff4d4d },
   { id: 'wormG', x: 63.2, y: 35, r: 2.5, out: [-50, 45], col: 0x59e36a },
-  { id: 'well', x: 47, y: 118, r: 3, out: [0, -110], col: 0xff9f43, pull: 24 },
+  { id: 'well', x: 47, y: 118, r: 3, out: [0, -110], col: 0xff9f43, pull: 24, off: true },
 ];
 
 export const spinners = [
@@ -110,7 +93,6 @@ export const flippers = [
   { id: 'L', x: 31, y: 161.6, len: 12.4, r: 1.2, dir: 1 },
   { id: 'R', x: 63, y: 161.6, len: 12.4, r: 1.2, dir: -1 },
 ];
-export const FL_REST = 28 * Math.PI / 180, FL_UP = -31 * Math.PI / 180;
 
 export const kickers = [{ id: 'kickL', x: 4.8, y: 160 }, { id: 'kickR', x: 89.4, y: 160 }];
 // Klappen über den Außenbahnen: a = Drehpunkt an der Wand, b = Spitze am Bahnteiler. Zu: Kugel rollt in die Rücklaufbahn.
@@ -119,22 +101,6 @@ export const flaps = [{ id: 'L', a: [1.9, 122.6], b: [7.8, 128.4] }, { id: 'R', 
 export const gates = [{ a: [1.7, 43.5], b: [9.3, 48] }];
 export const blocker = { x: 47, y: 172, r: 1.7 };
 
-// Schienen: Kugel läuft eindimensional auf einem Pfad mit Höhe z
-function rail(pts, smooth) {
-  let P = pts;
-  if (smooth) {
-    P = [];
-    const g = i => pts[Math.max(0, Math.min(pts.length - 1, i))];
-    for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < 8; k++) {
-      const t = k / 8, a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2);
-      P.push([0, 1, 2].map(j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3)));
-    }
-    P.push(pts[pts.length - 1]);
-  }
-  const S = [0];
-  for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
-  return { P, S, len: S[S.length - 1] };
-}
 // Startrampe: über den Treibstoffschacht hinweg auf das Bumper-Deck; drop: vom Deck in die linke Rücklaufbahn
 export const ramp = rail([[35.2, 89, 0], [34, 81, 5.5], [29.5, 74, 8.5], [22, 69.5, 9], [13.5, 69, 9], [7.6, 71.6, 8], [6, 76, 5], [8.2, 81.6, 0]], true);
 export const drop = rail([[11.75, 118.8, 0], [11.5, 124, 5], [11, 131, 4], [11, 138, 0]], true);
@@ -144,17 +110,18 @@ export const RAMP_IN = { x0: 32, x1: 38.5, y: 89.6 }, DROP_IN = { x0: 9, x1: 14.
 export const CHUTE_EXIT_Y = 116, SKILL_Y = [100, 64, 38, 26, 17.5, 11];
 const chuteX = y => y > 52 ? 95.7 : 55 + 40.7 * Math.sqrt(1 - ((52 - y) / 45.6) ** 2);
 
-export function railAt(R, s) {
-  s = Math.max(0, Math.min(R.len, s));
-  let i = 1; while (i < R.S.length - 1 && R.S[i] < s) i++;
-  const a = R.P[i - 1], b = R.P[i], L = R.S[i] - R.S[i - 1] || 1, t = (s - R.S[i - 1]) / L;
-  return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, z: a[2] + (b[2] - a[2]) * t, dx: (b[0] - a[0]) / L, dy: (b[1] - a[1]) / L };
-}
+// Schienen mit Einlauf (dir -1: von unten, 1: von oben), Bergauf-Bremse und Auswurf am Ende
+export const rails = [
+  { id: 'ramp', rail: ramp, in: { ...RAMP_IN, dir: -1 }, up: 2.5, down: .5, drag: .3, end: { r: 45, vy: 35 }, look: [3.4, .72] },
+  { id: 'drop', rail: drop, in: { ...DROP_IN, dir: 1 }, up: .5, down: .5, drag: .8, look: [2.7, .8] },
+];
+export const oneway = [[66.7, 3.5], [66.7, 11.4]], exit = { x: 89.8, y: CHUTE_EXIT_Y, vx: -75, vy: -20 };
+// Zone, in der lange pendelnde Kugeln gebremst werden
+export const fade = (x, y) => y < 76 || x < 24 && y > 80 && y < 122, fadeEnd = 80;
+export const cycle = ['in', 'll'];
 
 // Lampen: [id, x, y, Form, Farbe, Größe, Drehung°]
-const C = { y: 0xffd23f, o: 0xff8a2a, r: 0xff4436, g: 0x52e86b, b: 0x55b8ff, w: 0xfff2d6, p: 0xc88bff };
-export const lamps = [];
-const lamp = (id, x, y, shape, col, size = 1.3, rot = 0) => lamps.push({ id, x, y, shape, col: C[col], size, rot });
+export const [lamps, lamp] = lampKit();
 SKILL_Y.forEach((y, i) => lamp('skill' + i, chuteX(y), y, 'o', i === 2 ? 'r' : 'y', 1.3));
 [41.6, 48, 54.6].forEach((x, i) => lamp('in' + i, x, 23.8, 'o', 'b', 1.2));
 [4.6, 10.5, 16.2].forEach((x, i) => lamp('ll' + i, x, 88.2 + (i === 2 ? .8 : 0), 'o', 'o', 1.3));
@@ -163,7 +130,7 @@ orbit.forEach(([x, y], i) => lamp('orb' + i, x, y, 'o', i % 2 ? 'r' : 'y', 1.5))
 for (let i = 0; i < 11; i++) { const k = i / 2, a = fuelLane[Math.floor(k)], b = fuelLane[Math.ceil(k)]; lamp('fuel' + i, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 'o', i < 3 ? 'r' : i < 6 ? 'y' : 'g', 1.15); }
 for (let i = 0; i < 18; i++) { const a = (i * 20 - 90) * Math.PI / 180; lamp('outer' + i, 47 + 15.5 * Math.cos(a), 118 + 15.5 * Math.sin(a), 'o', 'o', 1.25); }
 for (let i = 0; i < 9; i++) { const a = (i * 40 - 90) * Math.PI / 180; lamp('rank' + i, 47 + 9.6 * Math.cos(a), 118 + 9.6 * Math.sin(a), 'o', 'y', 1.6); }
-const front = (g, d) => targets.filter(t => t.g === g).map(t => [(t.ax + t.bx) / 2 + t.nx * d, (t.ay + t.by) / 2 + t.ny * d]);
+const front = (g, d) => frontOf(targets, g, d);
 front('mis', 3).forEach((p, i) => lamp('mis' + i, ...p, 'o', 'y', 1.3));
 front('fuelT', 2.6).forEach((p, i) => lamp('fuelT' + i, ...p, 'o', 'g', 1.2));
 front('hazL', 2.8).forEach((p, i) => lamp('hazL' + i, ...p, 'o', 'r', 1.2));

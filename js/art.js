@@ -3,8 +3,8 @@ import * as T from './table.js';
 const F = '"Chakra Petch",sans-serif';
 let seed = 7; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 export function canvas(scale) { const c = document.createElement('canvas'); c.width = T.W * scale; c.height = T.H * scale; const g = c.getContext('2d'); g.scale(scale, scale); return [c, g]; }
-const path = (g, pts, close) => { g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1])); if (close) g.closePath(); };
-function text(g, s, x, y, size, col, rot = 0, sp = 0) { g.save(); g.translate(x, y); g.rotate(rot); g.font = `700 ${size}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; if ('letterSpacing' in g) g.letterSpacing = sp + 'px'; g.fillText(s, 0, 0); g.restore(); }
+export const path = (g, pts, close) => { g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1])); if (close) g.closePath(); };
+export function text(g, s, x, y, size, col, rot = 0, sp = 0) { g.save(); g.translate(x, y); g.rotate(rot); g.font = `700 ${size}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; if ('letterSpacing' in g) g.letterSpacing = sp + 'px'; g.fillText(s, 0, 0); g.restore(); }
 
 export function paintField(scale) {
   const [c, g] = canvas(scale), cream = '#ffe9c4', cx = 47, cy = 118;
