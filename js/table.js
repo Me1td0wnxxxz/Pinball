@@ -16,6 +16,8 @@ export const walls = [
   { pts: [[14, 129], [14, 137.5]] },
   { pts: [[86, 129], [86, 147.5], [64.4, 159.4]] },
   ...[44.7, 51.3].map(x => ({ pts: [[x, 25.5], [x, 32.5]] })),
+  // Jackpot-Schacht rechts ist oben zu
+  { pts: [[69.5, 18.6], [64, 23.4]] },
   // Bumper-Deck links: Bahnteiler, Trichter und Auslauf
   { pts: [[1.5, 64], [8, 76], [13, 81.5], [20.8, 90], [24, 99.5], [24, 112], [14.5, 122], [9, 122], [1.5, 114.5]] },
   ...[7.6, 13.5].map(x => ({ pts: [[x, 90.8], [x, 93.8]] })),
@@ -23,15 +25,15 @@ export const walls = [
 
 // Massive Inseln
 export const islands = [
-  // zwischen Hyperraum-Schacht und Startrampe
+  // zwischen Treibstoffschacht und Startrampe
   [[9.3, 48], [15, 65], [30, 70.5], [39.8, 84], [39.8, 90], [38.9, 90], [38.9, 83.5], [31.6, 83.5], [31.6, 93], [30.8, 93], [20, 78], [12, 68], [8.8, 60], [8.2, 52]],
   // Multiplikator-Insel mit gelbem Wurmloch
   [[33.5, 22.3], [37.8, 25], [38.5, 34.5], [28, 42], [32, 35], [30.4, 26]],
-  // Sichel zwischen Bumperfeld und Treibstoffschacht mit grünem Wurmloch
+  // Sichel zwischen Bumperfeld und Jackpot-Schacht mit grünem Wurmloch
   [[58, 25.5], [63.5, 23.5], [66.5, 28.5], [73, 37], [77.5, 50], [76, 63.5], [67.4, 70.4], [65, 67.2], [70.3, 62], [72, 53], [67.9, 45], [63.8, 38.4], [66.6, 36], [62.8, 31.2], [60, 33.5], [58, 31]],
   // Boosterinsel unter dem vorderen Bumper
   [[44.2, 60], [50.2, 60], [52.8, 66], [51, 73], [39, 69.5], [40.2, 65]],
-  // rechte Masse: Außenwand des Treibstoffschachts, Orden, rotes Wurmloch
+  // rechte Masse: Außenwand des Jackpot-Schachts, Orden, rotes Wurmloch
   [...arc(55, 52, 37.8, 288, 360, 12, 42.8), [92.8, 104], [82, 104], [82, 113], [81, 113], [81, 95.5], [75.8, 95.5], [75.8, 100], [75, 100], [73, 87], [76.6, 80], [82, 64], [83.5, 52], [80.5, 39.6], [74.5, 28], [68.5, 17.5]],
 ];
 
@@ -41,10 +43,10 @@ export const slings = [
 ];
 
 export const bumpers = [
-  { id: 'bump1', x: 15.5, y: 21, r: 4.3, g: 'attack' },
-  { id: 'bump2', x: 40, y: 49.5, r: 4.3, g: 'attack' },
-  { id: 'bump3', x: 55.5, y: 45, r: 4.3, g: 'attack' },
-  { id: 'bump4', x: 47.2, y: 60.5, r: 4.3, g: 'attack' },
+  { id: 'bump1', x: 15.5, y: 21, r: 3.5, g: 'attack' },
+  { id: 'bump2', x: 40, y: 49.5, r: 3.5, g: 'attack' },
+  { id: 'bump3', x: 55.5, y: 45, r: 3.5, g: 'attack' },
+  { id: 'bump4', x: 47.2, y: 60.5, r: 3.5, g: 'attack' },
   { id: 'bump5', x: 9, y: 99.6, r: 2.8, g: 'launch' },
   { id: 'bump6', x: 16.6, y: 105, r: 2.8, g: 'launch' },
   { id: 'bump7', x: 9, y: 111.5, r: 2.8, g: 'launch' },
@@ -76,7 +78,7 @@ export const targets = [
 ];
 
 // Überrollkontakte
-const fuelLane = [[80, 58.5], [80.6, 51.5], [79.2, 45], [76.7, 38.5], [73, 32.3], [69.6, 26.8]];
+const fuelLane = [[27, 96], [23.2, 90.4], [19.3, 84.8], [15.3, 79], [11, 73], [7, 66.5]];
 export const rolls = [
   { id: 'in1', x: 41.6, y: 29.5, r: 2.4 }, { id: 'in2', x: 48, y: 29.5, r: 2.4 }, { id: 'in3', x: 54.6, y: 29.5, r: 2.4 },
   { id: 'll1', x: 4.6, y: 93, r: 2.2 }, { id: 'll2', x: 10.5, y: 93, r: 2.2 }, { id: 'll3', x: 16.4, y: 93, r: 2.2 },
@@ -88,7 +90,7 @@ export const rolls = [
 
 // Löcher / Auswurfmulden
 export const holes = [
-  { id: 'hyper', x: 16.4, y: 80.2, r: 3.2, out: [48, 62], col: 0x9fe8ff, vmax: 330 },
+  { id: 'hyper', x: 71.4, y: 29.6, r: 3.2, out: [48, 62], col: 0x9fe8ff },
   { id: 'black', x: 19, y: 46, r: 2.4, out: [55, -60], col: 0x7a5cff, vmax: 220 },
   { id: 'wormY', x: 27.6, y: 31.4, r: 2.5, out: [-45, 25], col: 0xffd23f },
   { id: 'wormR', x: 78.4, y: 98.8, r: 2.5, out: [-14, 90], col: 0xff4d4d },
@@ -129,7 +131,7 @@ function rail(pts, smooth) {
   for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
   return { P, S, len: S[S.length - 1] };
 }
-// Startrampe: über den Hyperraum-Schacht hinweg auf das Bumper-Deck; drop: vom Deck in die linke Rücklaufbahn
+// Startrampe: über den Treibstoffschacht hinweg auf das Bumper-Deck; drop: vom Deck in die linke Rücklaufbahn
 export const ramp = rail([[35.2, 89, 0], [34, 81, 5.5], [29.5, 74, 8.5], [22, 69.5, 9], [13.5, 69, 9], [8, 73, 8.5], [6.6, 79.5, 6], [9.5, 86.5, 0]], true);
 export const drop = rail([[11.75, 118.8, 0], [11.5, 124, 5], [11, 131, 4], [11, 138, 0]], true);
 // Ellipsenbogen des Startkanals, endet im Tor oberhalb der Eintrittsbahnen
@@ -152,7 +154,7 @@ const lamp = (id, x, y, shape, col, size = 1.3, rot = 0) => lamps.push({ id, x, 
 SKILL_Y.forEach((y, i) => lamp('skill' + i, chuteX(y), y, 'o', i === 2 ? 'r' : 'y', 1.3));
 [41.6, 48, 54.6].forEach((x, i) => lamp('in' + i, x, 23.8, 'o', 'b', 1.2));
 [4.6, 10.5, 16.4].forEach((x, i) => lamp('ll' + i, x, 88.6 + (i === 2 ? .8 : 0), 'o', 'o', 1.1));
-[[27.5, 95], [24.6, 90.4], [21.7, 86.2], [19, 83.2]].forEach(([x, y], i) => lamp('hyper' + i, x, y, '^', 'b', 1.4, -34));
+[[79.8, 58, 3], [80.4, 51, -6], [79, 44.6, -17], [76.4, 38.4, -28]].forEach(([x, y, r], i) => lamp('hyper' + i, x, y, '^', 'b', 1.6, r));
 for (let i = 0; i < 11; i++) { const k = i / 2, a = fuelLane[Math.floor(k)], b = fuelLane[Math.ceil(k)]; lamp('fuel' + i, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 'o', i < 3 ? 'r' : i < 6 ? 'y' : 'g', 1.15); }
 for (let i = 0; i < 18; i++) { const a = (i * 20 - 90) * Math.PI / 180; lamp('outer' + i, 47 + 15.5 * Math.cos(a), 118 + 15.5 * Math.sin(a), 'o', 'o', 1.25); }
 for (let i = 0; i < 9; i++) { const a = (i * 40 - 90) * Math.PI / 180; lamp('rank' + i, 47 + 9.6 * Math.cos(a), 118 + 9.6 * Math.sin(a), 'o', 'y', 1.6); }
@@ -173,7 +175,7 @@ lamp('rfRamp', 35.4, 94.5, '^', 'r', 1.7); lamp('bonus', 5.3, 62, '^', 'y', 1.4)
 lamp('again', 47, 157, 'o', 'o', 2); lamp('replay', 47, 151.5, 'o', 'g', 1.5);
 // Missionspfeile
 const G = (id, x, y, rot = 0) => lamp('go_' + id, x, y, '^', 'g', 1.8, rot);
-G('ramp', 36, 99.5); G('mis', 31.5, 106, -90); G('hyper', 31.6, 100.5, -34); G('attack', 47.5, 53.5); G('launch', 13, 105.5);
-G('black', 19, 50.6); G('warp', 30.8, 122, -45); G('flagL', 5.3, 66); G('flagR', 74.5, 73, 25); G('worm', 70, 93); G('wormY', 21.2, 35, 60); G('wormR', 77.4, 108); G('wormG', 57.4, 40.4, 45);
+G('ramp', 36, 99.5); G('mis', 31.5, 106, -90); G('hyper', 67, 82, 20); G('attack', 47.5, 53.5); G('launch', 13, 105.5);
+G('black', 19, 50.6); G('warp', 30.8, 122, -45); G('flagL', 34.6, 104.8, -34); G('flagR', 74.5, 73, 25); G('worm', 70, 93); G('wormY', 21.2, 35, 60); G('wormR', 77.4, 108); G('wormG', 57.4, 40.4, 45);
 G('in', 48, 19.8, 180); G('ll', 10.5, 85, 180); G('outL', 4.8, 131.6, 180); G('outR', 89.4, 131.6, 180);
-G('boost', 44, 81.6, 15); G('medal', 67.4, 96, 78); G('mult', 36.4, 43.6, -35); G('hazL', 18, 57, -108); G('hazR', 65.2, 55, 75); G('fuelT', 74.6, 110, 90); G('fuel6', 66.5, 82, 20); G('bump4', 47.2, 53.5);
+G('boost', 44, 81.6, 15); G('medal', 67.4, 96, 78); G('mult', 36.4, 43.6, -35); G('hazL', 18, 57, -108); G('hazR', 65.2, 55, 75); G('fuelT', 74.6, 110, 90); G('fuel6', 31.6, 100.5, -34); G('bump4', 47.2, 53.5);

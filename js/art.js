@@ -25,12 +25,12 @@ export function paintField(scale) {
   g.lineWidth = .18; for (let i = 0; i < 9; i++) { const a = (i * 40 - 70) * Math.PI / 180; g.beginPath(); g.moveTo(cx + 6.4 * Math.cos(a), cy + 6.4 * Math.sin(a)); g.lineTo(cx + 12.6 * Math.cos(a), cy + 12.6 * Math.sin(a)); g.stroke(); }
   // Bahnen
   const lane = (x, y, w, h, k) => { g.fillStyle = k; g.beginPath(); g.roundRect(x, y, w, h, 1.4); g.fill(); };
-  // Startkanal und Treibstoffschacht folgen ihren Bögen
+  // Startkanal und Jackpot-Schacht folgen ihren Bögen
   const strip = (pts, w, k) => { g.strokeStyle = k; g.lineWidth = w; g.lineCap = 'butt'; g.lineJoin = 'round'; path(g, pts); g.stroke(); };
-  strip(T.launch.P, 4.6, 'rgba(6,3,24,.72)'); strip([[74.5, 73], [79, 64], ...T.rolls.filter(r => /^fuel/.test(r.id)).map(r => [r.x, r.y]), [66.5, 21.5]], 5.4, 'rgba(6,3,24,.6)');
-  // Flammenschweif vor dem Treibstoffschacht, Leuchtspur vor dem Hyperraum
+  strip(T.launch.P, 4.6, 'rgba(6,3,24,.72)'); strip([[74.5, 73], [79, 64], [80, 58.5], [80.6, 51.5], [79.2, 45], [76.7, 38.5], [73, 32.3], [69.6, 26.8]], 5.4, 'rgba(6,3,24,.6)');
+  // Flammenschweif vor dem Jackpot-Schacht, Leuchtspur im Treibstoffschacht
   [['#f2545b', 1], ['#ff7f50', .68], ['#ffdf8e', .36]].forEach(([k, f]) => { g.fillStyle = k; g.globalAlpha = .75; const c = (u, v) => [72 + u * 3.6 * f * .9 + v * .42, 76 - v * .9 + (1 - f) * -3]; path(g, [c(-1, 9), c(-1.15, 3), c(-1.9, -2), c(-1, -3), c(-1.3, -9), c(-.3, -6), c(0, -14), c(.4, -6), c(1.1, -8), c(.9, -2), c(1.4, 0), c(1.1, 9)], true); g.fill(); g.globalAlpha = 1; });
-  [['#3f6ff2', 6.4], ['#7de3e1', 3.4]].forEach(([k, w]) => { g.globalAlpha = .55; strip([[17, 81.5], [22.4, 89.2], [27.4, 96.8]], w, k); g.globalAlpha = 1; });
+  [['#f2545b', 6.2], ['#2a1257', 4]].forEach(([k, w]) => { g.globalAlpha = .55; strip([[5.4, 63.5], [7, 66.5], [11, 73], [19.3, 84.8], [28, 97.6]], w, k); g.globalAlpha = 1; });
   // Bumper-Deck
   g.fillStyle = '#5b2b9e'; path(g, [[1.5, 64], [8, 76], [13, 81.5], [20.8, 90], [24, 99.5], [24, 112], [14.5, 122], [9, 122], [1.5, 114.5]], true); g.fill();
   g.fillStyle = 'rgba(200,139,255,.35)'; path(g, [[12.6, 84], [15, 104], [12, 119], [9, 104]], true); g.fill();
@@ -46,7 +46,7 @@ export function paintField(scale) {
   T.lamps.forEach(l => { g.fillStyle = 'rgba(5,2,18,.85)'; g.beginPath(); g.arc(l.x, l.y, l.size + .45, 0, 7); if (l.shape === 'o') g.fill(); });
   // Beschriftung
   text(g, 'BOOSTER', 45.6, 80.6, 1.6, cream, .28); text(g, 'ORDEN', 69.6, 91, 1.6, cream, 1.42); text(g, 'NOCHMAL', 47, 161, 1.7, cream, 0, .1);
-  text(g, 'EINTRITT', 48, 35.4, 1.4, cream, 0, .1); text(g, 'GEFAHR', 20.4, 60.6, 1.5, '#ff9a8a', 1.25, .2); text(g, 'GEFAHR', 63.8, 60.4, 1.5, '#ff9a8a', -1.3, .2);
+  text(g, 'TANKEN', 34.5, 98.6, 1.5, cream, .0); text(g, 'EINTRITT', 48, 35.4, 1.4, cream, 0, .1); text(g, 'GEFAHR', 20.4, 60.6, 1.5, '#ff9a8a', 1.25, .2); text(g, 'GEFAHR', 63.8, 60.4, 1.5, '#ff9a8a', -1.3, .2);
   text(g, 'ORBIT CADET', 47, 146.6, 3.5, cream, 0, .5); g.restore();
   return c;
 }
@@ -71,7 +71,7 @@ export function paintTops(scale) {
   // rechte Masse mit Sonnen und Rakete
   const sky = g.createLinearGradient(0, 10, 0, 115); sky.addColorStop(0, '#1a0f45'); sky.addColorStop(1, '#4a1a5e'); g.fillStyle = sky; path(g, T.islands[4], true); g.fill();
   [[88, 62, 4.6], [84, 24.5, 2.6]].forEach(([x, y, r]) => { const q = g.createRadialGradient(x, y, 0, x, y, r * 2); q.addColorStop(0, '#ffe9c4'); q.addColorStop(.3, '#ff9f6a'); q.addColorStop(1, 'rgba(242,84,91,0)'); g.fillStyle = q; g.fillRect(x - 2 * r, y - 2 * r, 4 * r, 4 * r); });
-  rocket(g, 85.6, 86, .95, .1); text(g, 'TREIBSTOFF', 86.6, 47, 1.8, '#ffe9c4', 1.45, .1);
+  rocket(g, 85.6, 86, .95, .1); text(g, 'JACKPOT', 87.4, 47, 2.6, '#ffdf8e', 1.5, .1);
   g.strokeStyle = 'rgba(255,233,196,.9)'; g.lineWidth = .55; T.islands.forEach(p => { path(g, p, true); g.stroke(); });
   T.slings.forEach(s => { const cx = s.pts.reduce((a, p) => a + p[0], 0) / 3, cy = s.pts.reduce((a, p) => a + p[1], 0) / 3; path(g, s.pts, true); g.fillStyle = '#f2545b'; g.fill(); path(g, s.pts.map(p => [cx + (p[0] - cx) * .6, cy + (p[1] - cy) * .6]), true); g.fillStyle = '#ffb056'; g.fill(); path(g, s.pts.map(p => [cx + (p[0] - cx) * .3, cy + (p[1] - cy) * .3]), true); g.fillStyle = '#ffdf8e'; g.fill(); });
   return c;

@@ -91,7 +91,7 @@ export class Game {
 
   // ---- Missionen
   showSelect() {
-    if (this.s.fuel <= 0) this.mText = 'Kein Treibstoff – Schacht rechts oder Bonusbahn links!';
+    if (this.s.fuel <= 0) this.mText = 'Kein Treibstoff – Schacht links hinauf!';
     else if (this.s.sel) this.mText = `${MISSIONS[this.s.sel].name}: Startrampe hinauf zum Annehmen`;
     else this.mText = 'Missionsziele treffen, um eine Mission zu wählen';
   }
@@ -338,7 +338,7 @@ export class Game {
     st('wormY', !s.dest || s.dest === 1 ? (s.dest ? 2 : 0) : 0); st('wormR', s.dest === 2 ? 2 : 0); st('wormG', s.dest === 3 ? 2 : 0); st('dest', !!s.dest);
     if (L.kickL.bl < t) st('kickL', this.w.kick.kickL); if (L.kickR.bl < t) st('kickR', this.w.kick.kickR);
     if (!this.launched && this.skill && this.w.ball?.mode === 'lane') for (let i = 0; i < 6; i++) st('skill' + i, Math.floor(t * 8) % 8 === i || i === 2 && Math.floor(t * 4) % 2 === 0);
-    const go = this.M ? MISSIONS[this.M.id].steps[this.M.i].go : s.fuel <= 0 ? ['fuel6', 'flagL', 'flagR'] : s.sel ? ['ramp'] : ['mis'];
+    const go = this.M ? MISSIONS[this.M.id].steps[this.M.i].go : s.fuel <= 0 ? ['fuel6', 'fuelT'] : s.sel ? ['ramp'] : ['mis'];
     for (const k in L) if (k.startsWith('go_')) st(k, this.launched && go.includes(k.slice(3)) ? 2 : 0);
   }
 }
