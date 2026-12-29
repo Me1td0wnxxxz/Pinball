@@ -40,7 +40,7 @@ function setBoard(id) {
   // Erst die Grafik: Klappt sie nicht, bleibt der bisherige Tisch vollständig stehen
   try { view?.setBoard(N); view?.resize(); } catch (e) { console.error(e); try { view.setBoard(B); view.resize(); } catch {} pick(B.id); $('menuText').textContent = `${N.name} lässt sich gerade nicht laden.`; return false; }
   B = N; if (G.T !== B.T) G = window.game = new B.Game(ui); A.style(id);
-  document.documentElement.dataset.board = id; document.title = B.id === 'space' ? 'Orbit Cadet Pinball' : `${B.name} · Orbit Cadet Pinball`; for (const e of document.querySelectorAll('.logo')) e.innerHTML = `${B.logo[0]} <b>${B.logo[1]}</b>`; for (const k in cache) delete cache[k]; return true;
+  document.documentElement.dataset.board = id; document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--deep').trim() || '#160b33'; document.title = B.id === 'space' ? 'Orbit Cadet Pinball' : `${B.name} · Orbit Cadet Pinball`; for (const e of document.querySelectorAll('.logo')) e.innerHTML = `${B.logo[0]} <b>${B.logo[1]}</b>`; for (const k in cache) delete cache[k]; return true;
 }
 const picked = () => document.querySelector('[name=board]:checked')?.value || 'space', pick = id => { const r = document.querySelector(`[name=board][value=${id}]`); if (r) r.checked = true; help(id); };
 function help(id) { document.querySelectorAll('[data-help]').forEach(e => { e.hidden = e.dataset.help !== id; }); $('missions').innerHTML = BOARDS[id].missions(); }
@@ -102,7 +102,7 @@ function closeSheets() { if (!$('scores').hidden) flushQueue(); $('help').hidden
 async function lock() { if (wake && !wake.released) return; try { wake = await navigator.wakeLock?.request('screen'); if (paused) unlockScreen(); } catch {} }
 function unlockScreen() { wake?.release?.().catch(() => {}); wake = null; }
 $('play').onclick = () => { if ($('resume').hidden || armed && now() < armed && now() > armedAt + .4) begin(); else if (!armed || now() >= armed) { armed = 0; arm(); } }; $('resume').onclick = resume; $('menuBtn').onclick = () => G.over ? menu(false) : pause();
-$('bHelp').onclick = () => { openSheet('help'); }; $('bScores').onclick = () => { lb = picked(); openSheet('scores'); showScores(); }; const deep = () => { if (location.hash === '#bestenliste' && ready && paused) { $('help').hidden = true; if ($('scores').hidden) $('bScores').onclick(); } }; addEventListener('hashchange', deep);
+$('bHelp').onclick = () => { openSheet('help'); }; $('bScores').onclick = () => { lb = picked(); openSheet('scores'); showScores(); }; const deep = () => { const m = /^#bestenliste(?:-(\w+))?$/.exec(location.hash); if (!m || !ready || !paused) return; $('help').hidden = true; if (queue.length) return; const id = boardOf(m[1]); if ($('scores').hidden) openSheet('scores'); lb = id; showScores(); }; addEventListener('hashchange', deep);
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheets);
 if (document.documentElement.requestFullscreen) $('bFull').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }; else $('bFull').hidden = true;
 for (const [id, k] of [['oSound', 'sound'], ['oMusic', 'music'], ['oVib', 'vib']]) { $(id).checked = store.opt[k]; $(id).onchange = e => { store.opt[k] = e.target.checked; A.setAudio(store.opt); save(); }; } A.setAudio(store.opt); if (!navigator.vibrate) $('oVib').parentNode.hidden = true;
@@ -113,7 +113,7 @@ if (document.fullscreenEnabled === false) $('bFull').hidden = true; document.add
 // ---- Bestenlisten: „Weltweit“ (falls eingerichtet) und „Dieses Gerät“
 // lb = Tisch, dessen Liste gerade gezeigt wird
 let tab = O.enabled ? 'world' : 'local', lb = 'space', worlds = {}, wState = {}, loading = '', mine = null, sending = null;
-const link = () => location.href.split('#')[0] + '#bestenliste';
+const link = () => { const id = mine ? mine.board : lb; return location.href.split('#')[0] + '#bestenliste' + (id === 'space' ? '' : '-' + id); };
 function showScores(me) {
   $('scores').hidden = false; sheets(); const q = queue[0]; if (q) lb = q.board; $('entry').hidden = !q; if (me) mine = me;
   if (q) { $('entry').querySelector('label').textContent = `Spieler ${q.no}: ${fmt(q.score)} Punkte. Dein Name`; $('name').value = store.name; }
@@ -155,7 +155,7 @@ $('entry').onsubmit = e => {
 document.querySelectorAll('[name=tab]').forEach(r => r.onchange = () => { tab = r.value; drawScores(); if (tab === 'world' && !worlds[lb]) loadWorld(); });
 const showList = id => { lb = id; if (sending === null) wState[id] = ''; drawScores(); if (tab === 'world') loadWorld(); }; $('retry').onclick = loadWorld;
 $('share').onclick = async () => {
-  const text = mine ? `Ich habe ${fmt(mine.score)} Punkte auf dem Tisch „${BOARDS[mine.board].name}“ bei Orbit Cadet Pinball geschafft (${mine.rank}${mine.place ? `, Platz ${mine.place} weltweit` : ''}). Schlägst du mich?` : 'Orbit Cadet Pinball: Schaffst du es in die Bestenliste?', b = $('share'), say = t => { b.textContent = t; setTimeout(drawScores, 2500); };
+  const text = mine ? `Ich habe ${fmt(mine.score)} Punkte auf dem Tisch „${BOARDS[mine.board].name}“ bei Orbit Cadet Pinball geschafft (${mine.rank}${mine.place ? `, Platz ${mine.place} weltweit` : ''}). Schlägst du mich?` : `Orbit Cadet Pinball: Schaffst du es in die Bestenliste${lb === 'space' ? '' : ` auf dem Tisch „${BOARDS[lb].name}“`}?`, b = $('share'), say = t => { b.textContent = t; setTimeout(drawScores, 2500); };
   if (navigator.share) try { return await navigator.share({ title: 'Orbit Cadet Pinball', text, url: link() }); } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(`${text} ${link()}`); say('Text und Link kopiert'); } catch { $('worldInfo').textContent = `${text} ${link()}`; }
 };
@@ -164,7 +164,7 @@ if (O.enabled) { $('tabs').hidden = $('worldOpt').hidden = false; addEventListen
 function chooser() {
   for (const b of Object.values(BOARDS)) {
     const l = document.createElement('label'), r = document.createElement('input'), box = document.createElement('span'), n = document.createElement('b'); r.type = 'radio'; r.name = 'board'; r.value = b.id; n.textContent = b.name;
-    const c = b.field(1.6), g = c.getContext('2d'); g.save(); g.globalAlpha = 1; for (const p of [...b.T.islands, ...b.T.slings.map(s => s.pts)]) { g.beginPath(); p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.save(); g.clip(); g.drawImage(b.tops(1.6), 0, 0, 100, 180); g.restore(); } g.restore(); c.setAttribute('aria-hidden', 'true');
+    const c = b.field(1.6), top = b.tops(1.6), g = c.getContext('2d'); g.save(); g.globalAlpha = 1; for (const p of [...b.T.islands, ...b.T.slings.map(s => s.pts)]) { g.beginPath(); p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.save(); g.clip(); g.drawImage(top, 0, 0, 100, 180); g.restore(); } g.restore(); c.setAttribute('aria-hidden', 'true');
     r.onchange = () => { help(b.id); if ($('resume').hidden) { if (!setBoard(b.id)) return; store.board = b.id; save(); $('menuText').textContent = b.tag; } else { disarm(); $('play').textContent = 'Neues Spiel: ' + b.name; } };
     box.append(c, n); l.append(r, box); $('boards').append(l);
     const l2 = document.createElement('label'), r2 = document.createElement('input'), t2 = document.createElement('span'); l2.className = 'sw plain'; r2.type = 'radio'; r2.name = 'lb'; r2.value = b.id; t2.textContent = b.name; r2.onchange = () => showList(b.id); l2.append(r2, t2); $('lbs').append(l2);
