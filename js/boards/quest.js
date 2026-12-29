@@ -83,7 +83,7 @@ export class Quest extends Core {
       case 'wall': U.sound('wall', d); break;
       case 'block': U.sound('wall', 90); break;
       case 'sling': this.add(500); U.sound('sling'); U.vib(8); break;
-      case 'kicker': U.sound('kick'); U.vib(30); this.info('Gerettet!'); break;
+      case 'kicker': this.rescue(d); U.sound('kick'); U.vib(30); this.info('Gerettet!'); break;
       case 'roll':
         if (d === 'outL' || d === 'outR') { this.add(20000); U.sound('out'); break; }
         if (d === 'retL' || d === 'retR') { this.add(2500); U.sound('roll', 4); break; }

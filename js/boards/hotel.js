@@ -5,10 +5,10 @@ import { Quest } from './quest.js';
 
 const D = dome(50, 52, 48.5, 48, 180), mid = [47, 125], hotX = [25.5, 32.5, 39.5, 46.5, 53.5];
 // Sockel der Räume mit der Mündung der Treppe; darüber liegt links der Tanzsaal, rechts der Pool. Hinein von oben, hinaus zur Mitte
-const flank = [[9.3, 69], [31.6, 78], [31.6, 88], [30.8, 88], [30.8, 80], [24.2, 80], [24.2, 86.5], [11.5, 94], [9.3, 88]];
+const flank = [[9.3, 69], [31.6, 78], [34.4, 88.5], [33.5, 88.5], [31, 80], [23.4, 80], [20.4, 88.6], [11.5, 94], [9.3, 88]];
 const room = [[[9.3, 69], [9.3, 53], [12, 49]], [[27, 51], [31.6, 58], [31.6, 65]]];
 const still = (id, x, y, r) => ({ id, r, path: () => [x, y] });
-const stairs = [[27.5, 85.5, 0], [27.2, 78, 5], [25, 70, 8], [19, 65, 9.5], [12, 66, 9.5], [7.5, 74, 9], [6.2, 90, 8.5], [7.5, 110, 7.5], [12, 126, 4], [13.4, 133, 0]];
+const stairs = [[27, 85.5, 0], [27.2, 78, 5], [25, 70, 8], [19, 65, 9.5], [12, 66, 9.5], [7.5, 74, 9], [6.2, 90, 8.5], [7.5, 110, 7.5], [12, 126, 4], [13.4, 133, 0]];
 const floorT = [[13.2, 62.5], [18.5, 69], [28.6, 72.4]], loveT = [[29, 109], [34, 121], [60, 121], [65, 109]];
 export const T = {
   id: 'hotel', cycle: ['hot'], launch: D.launch, oneway: D.oneway, SKILL_Y, CHUTE_EXIT_Y: 116, exit: { x: 89.8, y: 116, vx: -75, vy: -20 },
@@ -17,12 +17,14 @@ export const T = {
     { pts: [[30, 183], [1.5, 167], ...D.outer, [98.5, 178]], outer: true }, { pts: [...D.inner, [92.8, 167], [64, 183]] }, ...lower.walls,
     ...[22, 29, 36, 43, 50, 57].map(x => ({ pts: [[x, 20], [x, 27]] })), { pts: [[1.5, 113], [5.6, 119]] }, ...room.flatMap(p => [{ pts: p }, { pts: mir(p) }]),
   ],
+  // Einbahn-Tor: Der Startball prallt ab und fällt in die Bahnen, Schüsse über die linke Außenbahn kommen durch
+  gates: [{ a: [21.6, 12.6], b: [22, 20] }],
   islands: [flank, mir(flank), [[47, 53], [54.5, 57], [54.5, 76], [51.8, 76], [51.8, 62], [42.2, 62], [42.2, 76], [39.5, 76], [39.5, 57]]],
   slings: lower.slings, flippers: lower.flippers, kickers: lower.kickers, flaps: lower.flaps, blocker: lower.blocker,
-  bumpers: [{ id: 'disc1', x: 31, y: 38.5, r: 3.7, g: 'disc' }, { id: 'disc2', x: 47, y: 42.5, r: 3.7, g: 'disc' }, { id: 'disc3', x: 63, y: 38.5, r: 3.7, g: 'disc' },
+  bumpers: [{ id: 'disc1', x: 31, y: 38.5, r: 3.7, g: 'disc' }, { id: 'disc2', x: 47, y: 42.5, r: 3.7, g: 'disc' }, { id: 'disc3', x: 63, y: 38.5, r: 3.7, g: 'disc' }, { id: 'disc4', x: 21.5, y: 34.5, r: 3, g: 'disc' }, { id: 'disc5', x: 72.5, y: 34.5, r: 3, g: 'disc' }, { id: 'disc6', x: 36.5, y: 50, r: 2.8, g: 'disc' }, { id: 'disc7', x: 57.5, y: 50, r: 2.8, g: 'disc' },
     { id: 'tanz1', x: 17.5, y: 57, r: 2.6, g: 'tanz' }, { id: 'tanz2', x: 24.5, y: 66, r: 2.6, g: 'tanz' }, { id: 'tanz3', x: 69.5, y: 63, r: 2.6, g: 'tanz' }],
   targets: [
-    ...bank(['hl1', 'hl2', 'hl3'], [11.5, 94], [24, 86.6], mid, 1.3, true, 'hl'), ...bank(['hr1', 'hr2', 'hr3'], [70, 86.6], [82.5, 94], mid, 1.3, true, 'hr'),
+    ...bank(['hl1', 'hl2', 'hl3'], [11.5, 94], [20.2, 88.8], mid, 1.3, true, 'hl'), ...bank(['hr1', 'hr2', 'hr3'], [73.8, 88.8], [82.5, 94], mid, 1.3, true, 'hr'),
     ...bank(['key1', 'key2', 'key3'], [1.5, 99], [1.5, 112], mid, 1.2, false, 'key'), ...bank(['gast1', 'gast2', 'gast3'], [92.8, 99], [92.8, 112], mid, 1.2, false, 'gast'),
     ...bank(['bad1', 'bad2', 'bad3'], [84.7, 54], [84.7, 67], [70, 60], 1.2, false, 'bad'),
   ],
@@ -30,15 +32,15 @@ export const T = {
     ...floorT.map(([x, y], i) => ({ id: 'saal' + (i + 1), x, y, r: 2.5 })), ...loveT.map(([x, y], i) => ({ id: 'love' + (i + 1), x, y, r: 2.8 }))],
   // Der Aufzug fängt nur unten; die übrigen Etagen sind reine Ausgänge
   holes: [
-    { id: 'lift', x: 47, y: 67, r: 3.2, out: [0, 75], col: 0xffc857 }, { id: 'bar', x: 88.4, y: 58, r: 3.1, out: [-6, 90], col: 0x3fe0d0 },
-    { id: 'et1', x: 15, y: 40, r: 2.4, out: [55, -15], col: 0xff5fa2, off: true }, { id: 'pool', x: 76.8, y: 67.6, r: 2.7, out: [-75, -45], col: 0x55b8ff }, { id: 'et2', x: 79, y: 40, r: 2.4, out: [-55, -15], col: 0xff5fa2, off: true }, { id: 'dach', x: 40, y: 11.5, r: 2.4, out: [0, 25], col: 0xffd23f, off: true },
+    { id: 'lift', x: 47, y: 67, r: 3.2, out: [20, 75], swing: true, col: 0xffc857 }, { id: 'bar', x: 88.4, y: 58, r: 3.1, out: [-6, 90], col: 0x3fe0d0 },
+    { id: 'et1', x: 15, y: 40, r: 2.4, out: [55, -15], col: 0xff5fa2, off: true }, { id: 'pool', x: 76.8, y: 67.6, r: 2.7, out: [-95, -90], col: 0x55b8ff }, { id: 'et2', x: 79, y: 40, r: 2.4, out: [-55, -15], col: 0xff5fa2, off: true }, { id: 'dach', x: 40, y: 11.5, r: 2.4, out: [0, 25], col: 0xffd23f, off: true },
   ],
   spinners: [{ id: 'door', x: 5.5, y: 78, hw: 3.6 }, { id: 'flurL', x: 35.5, y: 60.5, hw: 3.6 }, { id: 'flurR', x: 58.5, y: 60.5, hw: 3.6 }],
   // Zwei große Tischglocken stehen fest im Feld, zwischen den Schüssen auf Aufzug und Treppen
   movers: [{ id: 'porter', r: 2, path: t => [47 + 9 * Math.sin(t * 1.1), 85] }, still('bell1', 37.5, 96, 2.5), still('bell2', 56.5, 96, 2.5)],
   rails: [
-    { id: 'treppe', tag: 'L', rail: rail(stairs, true), in: { x0: 24.6, x1: 30.4, y: 85.6, dir: -1 }, up: 2.4, down: .35, drag: .5, look: [2.6, .5] },
-    { id: 'leiter', tag: 'R', rail: rail(stairs.map(([x, y, z]) => [94 - x, y, z]), true), in: { x0: 63.6, x1: 69.4, y: 85.6, dir: -1 }, up: 2.4, down: .35, drag: .5, look: [2.6, .5] },
+    { id: 'treppe', tag: 'L', rail: rail(stairs, true), in: { x0: 22.6, x1: 32.2, y: 85.6, dir: -1 }, up: 2.4, down: .35, drag: .5, look: [3.2, .5] },
+    { id: 'leiter', tag: 'R', rail: rail(stairs.map(([x, y, z]) => [94 - x, y, z]), true), in: { x0: 61.8, x1: 71.4, y: 85.6, dir: -1 }, up: 2.4, down: .35, drag: .5, look: [3.2, .5] },
   ],
 };
 const [lamps, lamp] = lampKit(); T.lamps = lamps; D.lamps(lamp); lower.lamps(lamp);
@@ -49,8 +51,8 @@ for (let i = 0; i < 9; i++) lamp('rank' + i, 29 + i * 4.5, 140.5 - 3.2 * Math.co
 for (let i = 0; i < 4; i++) lamp('mult' + i, 40.4 + i * 4.4, 146, 'o', 'p', 1.2);
 for (const g of ['hl', 'hr', 'key', 'gast']) front(T.targets, g, 2.8).forEach((p, i) => lamp(g + i, ...p, 'o', { hl: 'r', hr: 'r', key: 'y', gast: 't' }[g], 1.2));
 const G = (id, x, y, rot = 0) => lamp('go_' + id, x, y, '^', 'g', 1.9, rot);
-floorT.forEach(([x, y], i) => lamp('saal' + i, x, y, 'o', ['k', 'y', 't'][i], 1.6)); loveT.forEach(([x, y], i) => lamp('love' + i, x, y, 'o', 'k', 1.9)); front(T.targets, 'bad', 3.1).forEach((p, i) => lamp('bad' + i, ...p, 'o', 'b', 1.2)); for (let i = 0; i < 3; i++) lamp('pool' + i, 66 + i * 3.1, 71.2 - i * 1.2, 'o', 'b', 1);
-G('bell1', 37.5, 101.5); G('bell2', 56.5, 101.5); G('saal', 20.6, 48.3, 180); G('pool', 74.5, 49.5, 180); G('L', 27.5, 94); G('R', 66.5, 94); G('lift', 47, 80); G('bar', 88.4, 90); G('orbit', 5.5, 92); G('hl', 20.5, 97, -30); G('hr', 73.5, 97, 30); G('key', 9, 104, -90); G('gast', 85, 104, 90); G('disc', 39, 47, 10); G('hot', 39.5, 31.5); G('porter', 47, 90.5);
+floorT.forEach(([x, y], i) => lamp('saal' + i, x, y, 'o', ['k', 'y', 't'][i], 1.6)); loveT.forEach(([x, y], i) => lamp('love' + i, x, y, 'o', 'k', 1.9)); front(T.targets, 'bad', 3.6).forEach((p, i) => lamp('bad' + i, ...p, 'o', 'b', 1.2)); for (let i = 0; i < 3; i++) lamp('pool' + i, 66 + i * 3.1, 71.2 - i * 1.2, 'o', 'b', 1);
+G('bell1', 37.5, 101.5); G('bell2', 56.5, 101.5); G('saal', 20.6, 48.3, 180); G('pool', 74.5, 49.5, 180); G('L', 27.5, 94); G('R', 66.5, 94); G('lift', 47, 80); G('bar', 88.4, 90); G('orbit', 5.5, 92); G('hl', 20.5, 97, -30); G('hr', 73.5, 97, 30); G('key', 9, 104, -90); G('gast', 85, 104, 90); G('disc', 39, 41.5); G('hot', 39.5, 31.5); G('porter', 47, 90.5);
 
 const HL = ['hl1', 'hl2', 'hl3'], HR = ['hr1', 'hr2', 'hr3'], TANZ = ['saal1', 'saal2', 'saal3'], KEY = ['key1', 'key2', 'key3'];
 export const ranks = ['Page', 'Zimmerservice', 'Portier', 'Barkraft', 'Concierge', 'Empfangschef', 'Hausdame', 'Direktion', 'Hotellegende'];
@@ -59,7 +61,7 @@ export const missions = [
   { name: 'Weckruf', pts: 300e3, time: 60, lost: 'Der Gast hat verschlafen', steps: [{ t: 'Weck den Gast: noch {n}× eine Treppe hinauf', on: ['L', 'R'], n: 2, go: ['L', 'R'] }] },
   { name: 'Zimmerservice', pts: 400e3, time: 75, lost: 'Das Essen ist kalt', steps: [{ t: 'Bestellung an der Bar rechts abholen', on: ['bar'], go: ['bar'] }, { t: 'Mit dem Aufzug nach oben bringen', on: ['lift'], go: ['lift'] }] },
   { name: 'Schlüssel verloren', pts: 400e3, time: 60, lost: 'Der Gast schläft im Flur', steps: [{ t: 'Alle drei Schlüsselziele links treffen: noch {n}', on: KEY, all: true, go: ['key'] }] },
-  { name: 'Rockstar in Suite 9', pts: 500e3, time: 75, lost: 'Die Band ist weitergezogen', steps: [{ t: 'Dreh auf: noch {n} Plattenbumper', on: ['disc1', 'disc2', 'disc3'], n: 15, go: ['hot', 'orbit'] }, { t: 'Zugabe an der Bar!', on: ['bar'], go: ['bar'] }] },
+  { name: 'Rockstar in Suite 9', pts: 500e3, time: 75, lost: 'Die Band ist weitergezogen', steps: [{ t: 'Dreh auf: noch {n} Plattenbumper', on: ['disc1', 'disc2', 'disc3', 'disc4', 'disc5', 'disc6', 'disc7'], n: 15, go: ['hot', 'orbit'] }, { t: 'Zugabe an der Bar!', on: ['bar'], go: ['bar'] }] },
   { name: 'Umzug in die Suite', pts: 600e3, time: 80, lost: 'Die Koffer stehen noch unten', steps: [{ t: 'Koffer über beide Treppen tragen: noch {n}', on: ['L', 'R'], all: true, go: ['L', 'R'] }] },
   { name: 'Nachtschwärmer', pts: 600e3, time: 75, lost: 'Die Nacht ist vorbei', steps: [{ t: 'Drehtür in Schwung bringen: noch {n}', on: ['spin'], n: 60, go: ['orbit'] }, { t: 'Am Nachtportier vorbei: triff ihn', on: ['porter'], go: ['porter'] }] },
   { name: 'Die Hochzeit', pts: 800e3, time: 90, lost: 'Die Hochzeit ist geplatzt', steps: [{ t: 'Eine Herzhälfte füllen', on: ['halfL', 'halfR'], go: ['hl', 'hr'] }, { t: 'Zur Trauung in den Aufzug', on: ['lift'], go: ['lift'] }] },

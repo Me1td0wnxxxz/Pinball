@@ -26,7 +26,7 @@ while (Date.now() < end) {
       for (let i = Math.random() * 300 | 0; i > 0; i--) G.tick();
     } catch (x) { fail('Ausnahme: ' + x.message, e + ':' + d); break; }
     const p = G.p, s = G.s; if (!p) { fail('kein Spieler', G.cur); break; }
-    if (![p.score, p.bonus, p.jackpot, p.prog, p.extra].every(v => Number.isSafeInteger(v) && v >= 0) || p.rank < 1 || p.rank > 9 || p.balls < 0 || p.balls > 3 || G.w.balls.length > 6 || s.fuel < 0 || s.fuel > 11 || s.mult < 0 || s.mult > 4 || /undefined|NaN|\{n\}/.test(G.mText)) { fail('Zustand ungültig', JSON.stringify([p, s.fuel, s.mult, G.mText, G.w.balls.length])); break; }
+    if (![p.score, p.bonus, p.jackpot, p.prog, p.extra].every(v => Number.isSafeInteger(v) && v >= 0) || (p.given || 0) > 4 || p.rank < 1 || p.rank > 9 || p.balls < 0 || p.balls > 3 || G.w.balls.length > 6 || s.fuel < 0 || s.fuel > 11 || s.mult < 0 || s.mult > 4 || /undefined|NaN|\{n\}/.test(G.mText)) { fail('Zustand ungültig', JSON.stringify([p, s.fuel, s.mult, G.mText, G.w.balls.length])); break; }
     if (G.timers.length > 60) { fail('Zeitgeber stauen sich', G.timers.length); break; }
     if (!G.w.ball && !G.over) { if (++ball > 400) { fail('Keine Kugel mehr im Spiel', G.mText); break; } } else ball = 0;
   }
@@ -49,4 +49,6 @@ while (Date.now() < end) {
 if (id !== 'space') for (let k = 0; k < 60; k++) { const G = new Game(quiet()); G.start(1); G.launched = true; G.s.save = 99; G.w.free(47, 100, 0, 0); G.multiball(2, 'x', [[47, 100, 0, 0], [40, 100, 0, 0]]); for (let i = 0; i < k * 20; i++) G.tick(); G.w.free(47, 176.5, 0, 200); for (let i = 0; i < 2500; i++) { G.tick(); if (G.w.ball?.mode === 'lane' && G.w.more.length) { fail('Zusatzkugel vor dem Start', k * 20 + ' ms'); break; } } }
 // 7. Kein Ereignis verkürzt eine laufende Klappenzeit
 for (let n = 0; n < 40; n++) { const G = new Game(quiet()); G.start(1); G.launched = true; const end = G.t + 60; G.flapHold.L = G.flapHold.R = end; for (let i = 0; i < 300; i++) { const [e, d] = pick(EV.filter(v => v[0] !== 'drain')); G.on(e, d); if (G.flapHold.L < end || G.flapHold.R < end) { fail('Klappenzeit verkürzt', e + ':' + d); break; } } }
+// 8. Rettungskatapult: Bei offener Klappe muss die Kugel wirklich gerettet sein, statt gleich wieder ins Loch zu fallen
+for (const K of T.kickers) { let lost = 0, n = 0; for (; n < 150; n++) { const G = new Game(quiet()); G.start(1); G.launched = true; G.flapT = K.id === 'kickL' ? 17 : 27; let fired = 0, end = 0; const on = G.w.emit; G.w.emit = (e, d) => { if (e === 'kicker') fired = 1; on(e, d); }; for (let i = 0; i < 32; i++) G.tick(); G.w.free(K.x + R(1.5), 148, 0, 60); for (let i = 0; i < 6000 && !end; i++) { G.tick(); const b = G.w.ball; if (!b) end = 1; else if (fired && b.y < 158 && Math.abs(b.x - K.x) > 5) end = 2; else if (fired && b.y > 172) end = 1; } if (!fired || end !== 2) lost++; } if (lost) fail(`Katapult ${K.id} rettet nicht`, `${lost} von ${n}`); }
 const k = Object.keys(bad); for (const n of k) console.log('FEHLER', n, '×' + bad[n].length, '| z. B.', bad[n].slice(0, 3).join('  ')); console.log(k.length ? k.length + ' Fehlerarten' : 'Belastungstest OK ' + id); process.exit(k.length ? 1 : 0);

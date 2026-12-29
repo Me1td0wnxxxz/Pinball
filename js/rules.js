@@ -112,7 +112,7 @@ export class Game extends Core {
     this.after(5, () => { if (!this.M) this.showSelect(); });
   }
   rankUp(n) {
-    const p = this.p; this.s.bonusLit = true; p.prog += n; if (p.prog < 18) return false;
+    const p = this.p; this.s.bonusLit = true; p.prog += p.rank <= 3 ? n * 2 : n; /* die ersten Ränge gehen schneller, sonst blieben die meisten Partien Kadett */ if (p.prog < 18) return false;
     p.prog = 0; if (p.rank < 9) { p.rank++; this.big(`Beförderung: ${RANKS[p.rank - 1]}`); this.ui.sound('promote'); }
     this.s.sel = null; this.s.selHits = 0; return true;
   }
@@ -170,7 +170,7 @@ export class Game extends Core {
       }
       case 'hole': this.hole(d); break;
       case 'eject': U.sound(d === 'hyper' ? 'kick' : 'eject'); if (d === 'hyper') { U.shake(.8); U.vib(30); s.reflexHyper = this.t + 5; } if (d === 'black' || d === 'hyper') s.reflexRamp = Math.max(s.reflexRamp, this.t + 5); break;
-      case 'kicker': U.sound('kick'); U.vib(30); this.info('Gerettet!'); break;
+      case 'kicker': this.rescue(d); U.sound('kick'); U.vib(30); this.info('Gerettet!'); break;
       case 'block': U.sound('wall', 90); break;
     }
   }

@@ -3,6 +3,7 @@ import { canvas, path, text } from '../art.js';
 import { T } from './hotel.js';
 const cream = '#ffe9d6', pink = '#ff5fa2', teal = '#3fe0d0', wine = '#4a0f2c';
 export const theme = {
+  dim: .42,
   env: 0x1a0714, glow: [0xff5fa2, 0x3fe0d0], hemi: [0xffd9e6, 0x3a0d26], trim: 0xff5fa2, cab: 0x3b0c24, side: 0xb04a78, flipper: 0xff5fa2, ramp: [0x0f6f78, 0x3fe0d0], levels: [0xff5fa2, 0xffb056, 0xffe14d, 0x7df9ff],
   bumper: { disc: { body: 0x18090f, dome: 0xffe9d6 }, tanz: { body: 0xe8c9a0, dome: 0xff5fa2 } }, targets: { hl: 0xff3355, hr: 0xff3355, key: 0xffd23f, gast: 0x3fe0d0, bad: 0x55b8ff },
 };
@@ -20,8 +21,8 @@ export function field(scale) {
   const saal = [[9.3, 69], [9.3, 53], [12, 49], [27, 51], [31.6, 58], [31.6, 78]], bad = saal.map(([x, y]) => [94 - x, y]);
   g.save(); path(g, saal, true); g.clip(); g.fillStyle = '#6e1540'; g.fillRect(0, 40, 47, 50); g.translate(20, 62); g.rotate(.5); for (let i = -6; i < 6; i++) for (let k = -6; k < 6; k++) { g.fillStyle = (i + k) % 2 ? '#a3265c' : '#4a0d2e'; g.fillRect(i * 3.6, k * 3.6, 3.6, 3.6); } g.restore();
   g.save(); path(g, saal, true); g.clip(); for (const [x, k] of [[14, '#ffd23f'], [21, '#ff8fd0'], [28, '#3fe0d0']]) { const q = g.createLinearGradient(0, 48, 0, 76); q.addColorStop(0, k + '88'); q.addColorStop(1, k + '00'); g.fillStyle = q; path(g, [[x - .6, 48], [x + .6, 48], [x + 6, 80], [x - 6, 80]], true); g.fill(); } g.restore();
-  g.save(); path(g, bad, true); g.clip(); g.fillStyle = '#d9efe9'; g.fillRect(50, 40, 44, 50); g.strokeStyle = '#8fc7c4'; g.lineWidth = .25; for (let k = 40; k < 90; k += 2) { path(g, [[60, k], [88, k]]); g.stroke(); path(g, [[k + 20, 45], [k + 20, 82]]); g.stroke(); }
-  g.fillStyle = '#0f7f9f'; g.beginPath(); g.ellipse(76.5, 64, 8.8, 9.4, .35, 0, 7); g.fill(); g.fillStyle = '#25b3cf'; g.beginPath(); g.ellipse(76.5, 64, 7.9, 8.5, .35, 0, 7); g.fill(); g.strokeStyle = 'rgba(235,255,255,.7)'; g.lineWidth = .4; for (let i = 0; i < 9; i++) { const x = 70 + (i * 5) % 12, y = 57 + i * 1.6; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 1, y + 1, x + 2, y); g.quadraticCurveTo(x + 3, y - 1, x + 4, y); g.stroke(); } g.restore();
+  g.save(); path(g, bad, true); g.clip(); g.fillStyle = '#5d8a90'; g.fillRect(50, 40, 44, 50); g.strokeStyle = '#7fb4b8'; g.lineWidth = .25; for (let k = 40; k < 90; k += 2) { path(g, [[60, k], [88, k]]); g.stroke(); path(g, [[k + 20, 45], [k + 20, 82]]); g.stroke(); }
+  g.fillStyle = '#0a5670'; g.beginPath(); g.ellipse(76.5, 64, 8.8, 9.4, .35, 0, 7); g.fill(); g.fillStyle = '#14809c'; g.beginPath(); g.ellipse(76.5, 64, 7.9, 8.5, .35, 0, 7); g.fill(); g.strokeStyle = 'rgba(235,255,255,.7)'; g.lineWidth = .4; for (let i = 0; i < 9; i++) { const x = 70 + (i * 5) % 12, y = 57 + i * 1.6; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 1, y + 1, x + 2, y); g.quadraticCurveTo(x + 3, y - 1, x + 4, y); g.stroke(); } g.restore();
   for (const [p, k] of [[saal, pink], [bad, teal]]) { g.strokeStyle = k + '88'; g.lineWidth = .5; path(g, p); g.stroke(); }
   // Neonstrahlen hinter den Schallplatten
   g.save(); g.globalAlpha = .5; for (let i = 0; i < 22; i++) { const a = Math.PI + (i + .5) * Math.PI / 22; g.strokeStyle = i % 2 ? '#ff5fa233' : '#3fe0d033'; g.lineWidth = 2.6; path(g, [[47 + 9 * Math.cos(a), 52 + 9 * Math.sin(a)], [47 + 60 * Math.cos(a), 52 + 60 * Math.sin(a)]]); g.stroke(); } g.restore();
@@ -30,7 +31,7 @@ export function field(scale) {
   // Schallplatten unter den Bumpern
   T.bumpers.filter(b => b.g === 'disc').forEach(b => { for (let r = b.r + 3.6; r > b.r; r -= .6) { g.fillStyle = Math.round(r / .6) % 2 ? '#0c0409' : '#241019'; g.beginPath(); g.arc(b.x, b.y, r, 0, 7); g.fill(); } g.strokeStyle = pink; g.lineWidth = .35; g.beginPath(); g.arc(b.x, b.y, b.r + 3.6, 0, 7); g.stroke(); });
   const lane = (x, y, w, h, k = 'rgba(10,2,8,.55)') => { g.fillStyle = k; g.beginPath(); g.roundRect(x, y, w, h, 1.6); g.fill(); };
-  lane(2.4, 52, 6.2, 42); lane(85.4, 52, 6.6, 42); lane(2.4, 130, 4.8, 27, 'rgba(255,51,85,.28)'); lane(87, 130, 4.8, 27, 'rgba(255,51,85,.28)'); lane(9, 129, 8.6, 17); lane(76.4, 129, 8.6, 17); lane(24.8, 80, 5.6, 10); lane(63.6, 80, 5.6, 10);
+  lane(2.4, 52, 6.2, 42); lane(85.4, 52, 6.6, 42); lane(2.4, 130, 4.8, 27, 'rgba(255,51,85,.28)'); lane(87, 130, 4.8, 27, 'rgba(255,51,85,.28)'); lane(9, 129, 8.6, 17); lane(76.4, 129, 8.6, 17); lane(22.8, 80.4, 8.4, 8.6); lane(62.8, 80.4, 8.4, 8.6);
   g.strokeStyle = 'rgba(10,2,8,.6)'; g.lineWidth = 4.6; path(g, T.launch.P); g.stroke();
   [25.5, 32.5, 39.5, 46.5, 53.5].forEach((x, i) => { lane(x - 2.6, 20, 5.2, 7.4); text(g, 'HOTEL'[i], x, 23.8, 4.4, pink); });
   // Zerbrochenes Herz: zwei Hälften mit Riss
@@ -50,7 +51,7 @@ export function tops(scale) {
   // Fassaden mit erleuchteten Fenstern
   for (const [n, k] of [[0, '#5d1238'], [1, '#0f4a55'], [2, '#6e1a2f']]) { g.save(); path(g, T.islands[n], true); g.clip(); g.fillStyle = k; g.fillRect(0, 40, 100, 60); for (let y = 50; y < 96; y += 5) for (let x = 11 + (n === 1 ? 52 : n === 2 ? 30 : 0); x < 100; x += 4) { const on = (x * 7 + y * 13) % 11 > 4; g.fillStyle = on ? '#ffd98a' : '#1b0711'; g.fillRect(x, y, 2, 3); } g.restore(); g.strokeStyle = n === 1 ? teal : pink; g.lineWidth = .8; path(g, T.islands[n], true); g.stroke(); }
   // Namen der Räume auf den Sockeln davor
-  for (const [t, x, k] of [['TANZSAAL', 17.6, '#ffe14d'], ['POOL', 76.4, '#9ff3ff']]) { g.fillStyle = '#1b0711'; g.beginPath(); g.roundRect(x - 6.6, 79.4, 13.2, 4.2, 1); g.fill(); text(g, t, x, 81.6, 2.1, k, 0, .1); }
+  for (const [t, x, k] of [['TANZSAAL', 17.4, '#ffe14d'], ['POOL', 76.6, '#9ff3ff']]) { g.fillStyle = '#1b0711'; g.beginPath(); g.roundRect(x - 6.3, 75.8, 12.6, 3.8, 1); g.fill(); text(g, t, x, 77.8, 2, k, 0, .1); }
   T.slings.forEach((s, i) => { const cx = s.pts.reduce((a, p) => a + p[0], 0) / 3, cy = s.pts.reduce((a, p) => a + p[1], 0) / 3; [[1, '#1b0711'], [.75, i ? teal : pink], [.45, cream]].forEach(([f, k]) => { path(g, s.pts.map(p => [cx + (p[0] - cx) * f, cy + (p[1] - cy) * f]), true); g.fillStyle = k; g.fill(); }); });
   return c;
 }

@@ -82,7 +82,7 @@ export const holes = [
   { id: 'wormY', x: 27.6, y: 31.4, r: 2.5, out: [-45, 25], col: 0xffd23f },
   { id: 'wormR', x: 78.4, y: 98.8, r: 2.5, out: [-14, 90], col: 0xff4d4d },
   { id: 'wormG', x: 63.2, y: 35, r: 2.5, out: [-50, 45], col: 0x59e36a },
-  { id: 'well', x: 47, y: 118, r: 3, out: [0, -110], col: 0xff9f43, pull: 24, off: true },
+  { id: 'well', x: 47, y: 118, r: 3, out: [18, -110], swing: true, col: 0xff9f43, pull: 24, off: true },
 ];
 
 export const spinners = [

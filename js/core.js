@@ -1,6 +1,6 @@
 // Gemeinsamer Spielkern aller Tische: Spieler, Punkte, Lampen, Kugelverlust, Klappen, Tilt. Kein DOM, läuft auch in Node.
 import { World, DT } from './physics.js';
-export const MULT = [1, 2, 3, 5, 10], SKILL = [0, 10000, 25000, 100000, 25000, 5000];
+export const MULT = [1, 2, 3, 5, 10], SKILL = [0, 10000, 25000, 100000, 25000, 5000], MAX_EXTRA = 4;
 export const fmt = n => Math.round(n).toString().replace(/\B(?=(\d{3})+$)/g, '.');
 
 // Ton und Anzeige sind Beiwerk: Ihre Fehler werden gemeldet, halten aber nie die Spielregeln an
@@ -15,7 +15,7 @@ export class Core {
   get p() { return this.players[this.cur]; }
 
   start(n = 1) {
-    this.players = Array.from({ length: n }, (_, i) => ({ no: i + 1, score: 0, rank: 1, prog: 0, balls: 3, extra: 0, bonus: 25000, jackpot: 20000, hold: false, a: 0, b: 0, c: 0 }));
+    this.players = Array.from({ length: n }, (_, i) => ({ no: i + 1, score: 0, rank: 1, prog: 0, balls: 3, extra: 0, given: 0, bonus: 25000, jackpot: 20000, hold: false, a: 0, b: 0, c: 0 }));
     this.cur = 0; this.over = false; this.timers = []; this.w.ball = null; this.w.dead = false; this.resetBall(); this.deploy();
   }
   // Gesicherten Stand fortsetzen: neue Kugel, Punkte und Ränge bleiben
@@ -23,7 +23,7 @@ export class Core {
   // Für jede neue Kugel: Lampen aus, Ziele hoch, Klappen zu
   resetTable() {
     const w = this.w; for (const k in this.L) Object.assign(this.L[k], { on: false, bl: 0, off: 0 });
-    this.flapT = 0; this.flapHold = { L: 0, R: 0 }; w.flaps.L.on = w.flaps.R.on = true; w.flaps.L.warn = w.flaps.R.warn = false;
+    this.flapT = 0; this.flapHold = { L: 0, R: 0 }; this.rescued = { L: 0, R: 0 }; w.flaps.L.on = w.flaps.R.on = true; w.flaps.L.warn = w.flaps.R.warn = false;
     this.tilt = 0; this.tilted = false; w.dead = false; w.kick = { kickL: true, kickR: true }; w.block = false; w.flow = w.g = 1; w.wind = 0; w.more = []; w.added = [];
     for (const id in w.targets) w.targets[id].on = true;
     if (!this.p.hold) this.p.bonus = 25000; this.p.hold = false;
@@ -39,10 +39,13 @@ export class Core {
   after(d, fn) { this.timers.push({ at: this.t + d, fn }); }
 
   big(t) { this.info(t, 5); this.ui.big?.(t); }
-  extraBall() { this.p.extra++; this.big('Extraball!'); this.ui.sound('extra'); }
+  // Höchstens MAX_EXTRA je Spieler und Spiel, sonst findet eine gute Partie kein Ende. Danach gibt es Punkte
+  extraBall() { const p = this.p; if ((p.given || 0) >= MAX_EXTRA) { this.big(`Statt Extraball: ${fmt(this.special(500000))}`); return this.ui.sound('extra'); } p.given = (p.given || 0) + 1; p.extra++; this.big('Extraball!'); this.ui.sound('extra'); }
   setReplay() { this.s.replay = true; this.info('Wiederholungsball!'); this.ui.sound('extra'); }
   wideFlaps() { return false; }
   bumpLevel() { return 0; }
+  // Rettungskatapult: Die Klappe derselben Seite schließt sofort, sonst fiele die Kugel gleich wieder ins Loch
+  rescue(id) { const k = id.slice(-1), f = this.w.flaps[k]; this.rescued[k] = this.t + 5; if (!f.on) { f.on = true; f.warn = false; this.ui.sound('flapShut'); } }
   // Klappen länger zu halten darf eine schon laufende, längere Zeit nie verkürzen
   holdFlaps(d, sides = 'LR') { for (const k of sides) this.flapHold[k] = Math.max(this.flapHold[k], this.t + d); }
 
@@ -92,7 +95,7 @@ export class Core {
     // Klappen: nach dem Start 15 s zu, danach öffnen sie abwechselnd – nie beide gleichzeitig (außer die Mission verlangt es)
     if (this.launched && this.w.ball) this.flapT += 16 * DT;
     const wide = this.wideFlaps() ? 14 : 7; for (const [k, off] of [['L', 0], ['R', 10]]) {
-      const f = this.w.flaps[k], c = this.flapT - 15, ph = (c + off) % 20, held = t < this.flapHold[k] && wide === 7, on = c < 0 || held || ph >= wide || (off && c < 10);
+      const f = this.w.flaps[k], c = this.flapT - 15, ph = (c + off) % 20, held = t < this.rescued[k] || t < this.flapHold[k] && wide === 7, on = c < 0 || held || ph >= wide || (off && c < 10);
       f.warn = on && !held && (c < 0 ? !off && c > -2 : ph > 18); if (f.on !== on) { f.on = on; this.ui.sound(on ? 'flapShut' : 'flapOpen'); }
     }
     this.rules(t);

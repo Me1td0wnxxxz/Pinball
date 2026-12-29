@@ -29,7 +29,7 @@ export class World {
     this.holes = Object.fromEntries(T.holes.map(h => [h.id, { ...h, active: !h.off, lock: 0 }]));
     this.movers = (T.movers || []).map(m => ({ ...m, x: m.path(0)[0], y: m.path(0)[1], vx: 0, vy: 0, hit: -9 }));
     this.kick = { kickL: true, kickR: true }; this.block = false; this.dead = false;
-    this.ball = null; this.pull = 0;
+    this.grid = []; this.ball = null; this.pull = 0;
   }
   seg(a, b, o) {
     const s = { ax: a[0], ay: a[1], bx: b[0], by: b[1], on: true, ...o };
@@ -37,6 +37,11 @@ export class World {
     const m = BALL_R + s.w + .1;
     s.x0 = Math.min(s.ax, s.bx) - m; s.x1 = Math.max(s.ax, s.bx) + m; s.y0 = Math.min(s.ay, s.by) - m; s.y1 = Math.max(s.ay, s.by) + m;
     this.segs.push(s); return s;
+  }
+  // Banden nach Feldern von 6 × 6 vorsortiert, mit 2 Einheiten Zugabe: Pro Schritt sind nur die nahen zu prüfen, das Ergebnis bleibt gleich
+  near(x, y) {
+    const C = 6, i = Math.floor(x / C), k = Math.floor(y / C); if (!(i >= -1 && i < 19 && k >= -1 && k < 32)) return this.segs; const n = (k + 1) * 20 + i + 1;
+    return this.grid[n] ||= this.segs.filter(s => s.x0 - 2 < (i + 1) * C && s.x1 + 2 > i * C && s.y0 - 2 < (k + 1) * C && s.y1 + 2 > k * C);
   }
   feed() { this.ball = { x: 95.7, y: 168, z: 0, vx: 0, vy: 0, mode: 'lane', s: 0, v: 0, still: 0 }; this.more = []; }
   // Zusätzliche Kugel (Mehrkugel-Spiel)
@@ -87,7 +92,8 @@ export class World {
     else if (b.mode === 'held' && !b.outAt) { b.wait = (b.wait || 0) + dt; if (b.wait > 4) { b.outAt = this.t; if (!this.holes[b.hole]) b.hole = this.T.holes[0].id; } }
     else if (b.mode === 'held' && this.t >= b.outAt) {
       const h = this.holes[b.hole]; b.outAt = b.wait = 0; b.last = h.id; b.lastT = this.t;
-      this.free(h.x, h.y, h.out[0] + rnd(9), h.out[1] + rnd(9)); this.emit('eject', h.id);
+      const k = h.swing && Math.random() < .5 ? -1 : 1; // swing: mal zum linken, mal zum rechten Flipper, nie senkrecht in die Mitte
+      this.free(h.x, h.y, h.out[0] * k + rnd(9), h.out[1] + rnd(9)); this.emit('eject', h.id);
     }
   }
   launchStep(b, dt) {
@@ -104,9 +110,10 @@ export class World {
     const r = this.T.rails.find(r => r.id === b.rail), R = r.rail;
     // bergauf bremst eine Rampe stärker, als die Tischneigung hergibt: Schwache Schüsse rollen zurück
     const p = railAt(R, b.s); b.v += GRAV * (p.dy < 0 ? r.up : r.down) * p.dy * dt; b.v *= 1 - r.drag * dt; b.s += b.v * dt;
-    const q = railAt(R, b.s); b.x = q.x; b.y = q.y; b.z = q.z; b.vx = q.dx * b.v; b.vy = q.dy * b.v;
+    const q = railAt(R, b.s); b.x = q.x + (b.ox || 0) * Math.max(0, 1 - Math.max(0, b.s) / 9); b.y = q.y; b.z = q.z; // seitlich eingetroffene Kugeln gleiten zur Mitte
+    b.vx = q.dx * b.v; b.vy = q.dy * b.v;
     if (b.s >= R.len) { if (r.end) this.free(q.x, q.y, rnd(r.end.r), r.end.vy); else this.free(q.x, q.y, rnd(3), Math.min(60, b.v)); if (r.in.dir < 0) this.emit('ramp', r.tag); }
-    else if (b.s <= 0) this.free(R.P[0][0], r.in.y + 1.8, rnd(4), Math.max(15, -b.v));
+    else if (b.s <= 0) this.free(R.P[0][0] + (b.ox || 0), r.in.y + 1.8, rnd(4), Math.max(15, -b.v));
   }
   freeStep(b, dt) {
     const T = this.T; b.vy += GRAV * this.g * dt; b.vx += this.wind * dt; const d = 1 - .10 * dt; b.vx *= d; b.vy *= d;
@@ -114,7 +121,7 @@ export class World {
     // Strömung: zieht die Kugel entlang der Mittellinie mit
     if (T.currents && this.flow) for (const c of T.currents) { const l2 = c.dx * c.dx + c.dy * c.dy, t = ((b.x - c.x) * c.dx + (b.y - c.y) * c.dy) / l2; if (t < 0 || t > 1) continue; if (Math.hypot(b.x - c.x - c.dx * t, b.y - c.y - c.dy * t) < c.hw) { const k = c.f * this.flow * dt / Math.sqrt(l2); b.vx += c.dx * k; b.vy += c.dy * k; break; } }
     const py = b.y; b.x += b.vx * dt; b.y += b.vy * dt;
-    for (const s of this.segs) {
+    for (const s of this.near(b.x, b.y)) {
       if (!s.on || b.x < s.x0 || b.x > s.x1 || b.y < s.y0 || b.y > s.y1) continue;
       if (s.oneWay && (b.vx <= 0 || b.x > s.ax)) continue;
       if (s.flap && (b.x - s.ax) * s.nx + (b.y - s.ay) * s.ny < 0) continue;
@@ -156,7 +163,7 @@ export class World {
       this.bounce(b, nx, ny, l, R, f.w ? .42 : .3, -w * py2, w * px);
     }
     // Kontakte
-    T.rolls.forEach((r, i) => this.zone('r' + i, b, r, r.r, () => this.emit('roll', r.id)));
+    const I = b.inside ||= {}; for (let i = 0; i < T.rolls.length; i++) { const r = T.rolls[i], dx = b.x - r.x, dy = b.y - r.y, on = dx * dx + dy * dy < r.r * r.r; if (on !== !!I[i]) { I[i] = on; if (on) this.emit('roll', r.id); } }
     for (const s of this.spin) if ((py - s.y) * (b.y - s.y) < 0 && Math.abs(b.x - s.x) < s.hw) { s.w = -b.vy * .28; s.a += .01; this.emit('flag', s.id); }
     for (const id in this.holes) {
       const h = this.holes[id]; if (!h.active || this.t < h.lock) continue;
@@ -167,7 +174,7 @@ export class World {
     }
     for (const r of T.rails) {
       const I = r.in; if (b.x < I.x0 - 1 || b.x > I.x1 + 1) continue;
-      if (I.dir < 0 ? b.vy < -20 && py >= I.y && b.y < I.y : b.y > I.y && b.y < I.y + 3.2) { b.mode = 'ramp'; b.rail = r.id; b.s = 0; b.v = I.dir < 0 ? Math.hypot(b.vx, b.vy) : Math.max(25, Math.min(80, b.vy)); b.top = 0; if (I.dir < 0) this.emit('rampIn', r.tag); return; }
+      if (I.dir < 0 ? b.vy < -20 && py >= I.y && b.y < I.y : b.y > I.y && b.y < I.y + 3.2) { b.mode = 'ramp'; b.rail = r.id; b.s = 0; b.ox = b.x - r.rail.P[0][0]; b.v = I.dir < 0 ? Math.hypot(b.vx, b.vy) : Math.max(25, Math.min(80, b.vy)); b.top = 0; if (I.dir < 0) this.emit('rampIn', r.tag); return; }
     }
     if (!this.dead) for (const k of T.kickers) if (this.kick[k.id] && Math.abs(b.x - k.x) < 3.8 && b.y > k.y && b.y < k.y + 6) {
       b.x = k.x; b.y = k.y; b.vx = rnd(3); b.vy = -(265 + Math.random() * 45); this.kick[k.id] = false; this.emit('kicker', k.id);
@@ -182,9 +189,5 @@ export class World {
     const rx = b.vx - ux, ry = b.vy - uy, vn = rx * nx + ry * ny; if (vn >= 0) return 0;
     const k = -vn < 8 ? 0 : e, tx = -ny, ty = nx, vt = rx * tx + ry * ty, fr = .015 * -vn * Math.sign(vt), nt = Math.abs(fr) > Math.abs(vt) ? 0 : vt - fr;
     b.vx = ux + tx * nt - nx * vn * k; b.vy = uy + ty * nt - ny * vn * k; return -vn;
-  }
-  zone(k, b, c, r, fn) {
-    const I = b.inside ||= {}, i = (b.x - c.x) ** 2 + (b.y - c.y) ** 2 < r * r;
-    if (i && !I[k]) { I[k] = 1; fn(); } else if (!i && I[k]) I[k] = 0;
   }
 }

@@ -55,6 +55,8 @@ node tests/stamp.mjs      # vor jedem Veröffentlichen: Cache-Version setzen
 node tests/tische.mjs hotel v   # neue Tische (hotel, nature): Schusskarte, Bot, Aufträge
 node tests/fuzz.mjs       # Belastungstest: Wände, Regeln, Fehlerfälle
 node tests/shots.mjs      # Schusskarte der Flipper
+node tests/masse.mjs hotel 25 0 > a.json; node tests/masse.mjs bericht a.json   # Massentest: ganze Spiele in drei Spielstärken, wiederholbar
+node tests/auswurf.mjs    # Auswürfe: Jede Kugel kommt spielbar zurück
 node tests/ui.cjs         # UI-Härtetest (braucht Playwright): Displaygrößen, defekter Speicher, Neuladen, Grafikverlust …
 ```
 

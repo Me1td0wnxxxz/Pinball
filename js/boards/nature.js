@@ -15,9 +15,11 @@ export const T = {
     // Waldrand: zum Fluss hin ist der Wald offen
     { pts: [[9.3, 66], [9.3, 48], [14, 45.5], [17, 47]] }, { pts: [[1.5, 112], [5.6, 119]] },
   ],
+  // Einbahn-Tor: Der Startball fällt in die Blütenbahnen, der Weg über das Sonnenrad herauf bleibt frei
+  gates: [{ a: [32.7, 10.4], b: [33, 17.5] }],
   islands: [
     // Waldhang mit der Mündung des Adlerflugs, darüber der begehbare Wald
-    [[9.3, 66], [34.2, 73.5], [34.2, 83], [33.4, 83], [33.4, 75.5], [26.8, 75.5], [26.8, 81], [10, 93], [9.3, 88]],
+    [[9.3, 66], [34.6, 73.5], [34.8, 83], [34, 83], [33.8, 75.5], [26, 75.5], [23.9, 83.2], [10, 93], [9.3, 88]],
     // Baum mit Eulenhöhle
     [[47, 62], [54, 65], [57, 73], [57, 82], [56, 82], [53, 73.5], [44, 73.5], [41, 82], [40, 82], [40, 69]],
     // linkes Ufer der Mündung mit den Tieren
@@ -28,14 +30,14 @@ export const T = {
   slings: lower.slings, flippers: lower.flippers, kickers: lower.kickers, flaps: lower.flaps, blocker: lower.blocker,
   bumpers: [{ id: 'pilz1', x: 40, y: 34, r: 3.3, g: 'pilz' }, { id: 'pilz2', x: 54, y: 31, r: 3.3, g: 'pilz' }, { id: 'pilz3', x: 68, y: 33, r: 3.3, g: 'pilz' }, { id: 'pilz4', x: 59, y: 43, r: 4, g: 'hive' }, { id: 'pilz5', x: 22, y: 27, r: 3.1, g: 'pilz' },
     { id: 'tanne1', x: 17, y: 56, r: 2.4, g: 'tanne' }, { id: 'tanne2', x: 24.5, y: 63.3, r: 2.4, g: 'tanne' }],
-  targets: [...bank(['wald1', 'wald2', 'wald3', 'wald4'], [10, 93], [26.6, 81.2], mid, 1.3, true, 'wald'), ...bank(['tier1', 'tier2', 'tier3'], [62.6, 77], [72, 96], mid, 1.2, false, 'tier'),
+  targets: [...bank(['wald1', 'wald2', 'wald3', 'wald4'], [10, 93], [23.7, 83.3], mid, 1.3, true, 'wald'), ...bank(['tier1', 'tier2', 'tier3'], [62.6, 77], [72, 96], mid, 1.2, false, 'tier'),
     ...bank(['holz1', 'holz2', 'holz3'], [1.5, 98], [1.5, 111], mid, 1.2, false, 'holz'), ...bank(['angel1', 'angel2', 'angel3'], [92.8, 101], [92.8, 113], mid, 1.2, false, 'angel')],
   rolls: [...lower.rolls, ...bloomX.map((x, i) => ({ id: 'bloom' + (i + 1), x, y: 20.5, r: 2.6 })), { id: 'path', x: 5.4, y: 56, r: 4 }, { id: 'lachs', x: 74.5, y: 68, r: 6 },
     ...beeren.map(([x, y], i) => ({ id: 'beere' + (i + 1), x, y, r: 2.4 })), ...spur.map(([x, y], i) => ({ id: 'spur' + (i + 1), x, y, r: 2.8 }))],
-  holes: [{ id: 'owl', x: 48.5, y: 77.4, r: 3.5, out: [0, 70], col: 0xffc857 }, { id: 'den', x: 89.2, y: 79, r: 3, out: [-5, 85], col: 0xd9874a }, { id: 'bau', x: 12.8, y: 62.8, r: 2.4, out: [60, -30], col: 0xffa63d }, { id: 'wipfel', x: 21, y: 51.5, r: 2.4, out: [-12, 25], col: 0x8fe08a, off: true }],
+  holes: [{ id: 'owl', x: 48.5, y: 77.4, r: 3.5, out: [14, 85], swing: true, col: 0xffc857 }, { id: 'den', x: 89.2, y: 79, r: 3, out: [-5, 85], col: 0xd9874a }, { id: 'bau', x: 12.8, y: 62.8, r: 2.4, out: [80, -40], col: 0xffa63d }, { id: 'wipfel', x: 21, y: 51.5, r: 2.4, out: [-12, 25], col: 0x8fe08a, off: true }],
   spinners: [{ id: 'sun', x: 5.5, y: 74, hw: 3.6 }],
   movers: [{ id: 'biber', r: 1.9, path: t => [77.5 + 5 * Math.sin(t * .9), 108 + 1.2 * Math.sin(t * 1.8)] }],
-  rails: [{ id: 'adler', tag: 'adler', rail: rail([[30.1, 80.4, 0], [30, 72, 5], [33, 62, 9], [39, 50, 12], [35, 41, 13], [22, 39, 13], [11, 46, 12], [6.5, 62, 11], [5.8, 82, 9.5], [7, 106, 7.5], [12, 126, 4], [13.4, 133, 0]], true), in: { x0: 27.2, x1: 33, y: 80.6, dir: -1 }, up: 1.15, down: .3, drag: .45, look: [2.6, .5] }],
+  rails: [{ id: 'adler', tag: 'adler', rail: rail([[29.4, 80.4, 0], [30, 72, 5], [33, 62, 9], [39, 50, 12], [35, 41, 13], [22, 39, 13], [11, 46, 12], [6.5, 62, 11], [5.8, 82, 9.5], [7, 106, 7.5], [12, 126, 4], [13.4, 133, 0]], true), in: { x0: 25, x1: 33.6, y: 80.6, dir: -1 }, up: 1.15, down: .3, drag: .45, look: [3.3, .5] }],
   currents: river.slice(1).map(([x, y], i) => ({ x: river[i][0], y: river[i][1], dx: x - river[i][0], dy: y - river[i][1], hw: 5.5, f: 130 })),
 };
 const [lamps, lamp] = lampKit(); T.lamps = lamps; D.lamps(lamp); lower.lamps(lamp);
@@ -46,9 +48,9 @@ for (let i = 0; i < 8; i++) { const a = (i * 45 - 67.5) * Math.PI / 180; lamp('f
 for (let i = 0; i < 9; i++) lamp('rank' + i, 29 + i * 4.5, 140.5 - 3.2 * Math.cos((i - 4) * .36), 'o', 'y', 1.25);
 for (let i = 0; i < 4; i++) lamp('mult' + i, 40.4 + i * 4.4, 146, 'o', 'p', 1.2);
 const A = (id, x, y, rot = 0) => { lamp('go_' + id, x, y, '^', 'g', 1.9, rot); lamp('cam_' + id, x, y + 4.6, 'o', 'w', 1.3); };
-A('adler', 30, 88); beeren.forEach(([x, y], i) => lamp('beere' + i, x, y, 'o', ['r', 'p', 'k', 'b'][i], 1.4)); spur.forEach(([x, y], i) => lamp('spur' + i, x, y, 'o', 'y', 1.7)); front(T.targets, 'holz', 2.8).forEach((p, i) => lamp('holz' + i, ...p, 'o', 'o', 1.2)); front(T.targets, 'angel', 2.8).forEach((p, i) => lamp('angel' + i, ...p, 'o', 'b', 1.2));
+A('adler', 29.2, 88); beeren.forEach(([x, y], i) => lamp('beere' + i, x, y, 'o', ['r', 'p', 'k', 'b'][i], 1.4)); spur.forEach(([x, y], i) => lamp('spur' + i, x, y, 'o', 'y', 1.7)); front(T.targets, 'holz', 2.8).forEach((p, i) => lamp('holz' + i, ...p, 'o', 'o', 1.2)); front(T.targets, 'angel', 2.8).forEach((p, i) => lamp('angel' + i, ...p, 'o', 'b', 1.2));
 A('owl', 48.5, 88); A('den', 89.2, 92); A('lachs', 78.6, 96); A('biber', 71.5, 106, 80); A('tier1', 58.5, 83, 65); A('tier2', 61.5, 90, 65); A('tier3', 65.5, 97, 65);
-const Go = (id, x, y, rot = 0) => lamp('go_' + id, x, y, '^', 'g', 1.9, rot); Go('bau', 22, 47, 180); Go('holz', 9.4, 104.5, -90); Go('angel', 85, 109, 90); Go('wald', 21.5, 92.5, -35); Go('path', 5.5, 92); Go('pilz', 49, 39, 60); Go('bloom', 45.2, 28);
+const Go = (id, x, y, rot = 0) => lamp('go_' + id, x, y, '^', 'g', 1.9, rot); Go('bau', 22, 47, 180); Go('holz', 9.4, 104.5, -90); Go('angel', 85, 109, 90); Go('wald', 20.4, 94, -35); Go('path', 5.5, 92); Go('pilz', 49, 39, 60); Go('bloom', 45.2, 28);
 
 const WALD = ['wald1', 'wald2', 'wald3', 'wald4'], PILZ = ['pilz1', 'pilz2', 'pilz3', 'pilz4', 'pilz5'], BEERE = ['beere1', 'beere2', 'beere3', 'beere4'];
 // Foto-Safari: Ort der Aufnahme und Tier
@@ -68,7 +70,7 @@ export const missions = [
   { name: 'Lagerfeuer', pts: 600e3, time: 75, lost: 'Das Holz ist nass geworden', steps: [{ t: 'Holz sammeln am linken Rand: noch {n}', on: ['holz1', 'holz2', 'holz3'], n: 2, go: ['holz'] }, { t: 'Fisch angeln am rechten Rand', on: ['angel1', 'angel2', 'angel3'], go: ['angel'] }] },
   { name: 'Das große Gleichgewicht', pts: 2e6, time: 120, lost: 'Die Natur braucht mehr Zeit', steps: [{ t: 'Luft, Wasser, Erde: Adler, Fluss und Bärenhöhle, noch {n}', on: ['adler', 'lachs', 'den'], all: true, go: ['adler', 'lachs', 'den'] }, { t: 'Berichte es der Eule', on: ['owl'], go: ['owl'] }] },
 ];
-const YEAR = 80, HIVE = 15, TREE = 6;
+const YEAR = 80, HIVE = 18, TREE = 10;
 
 export class Game extends Quest {
   constructor(ui) { super(ui, T, { missions, ranks, ready: 'Triff die Eule im Baum: Sie hat einen Auftrag' }); }

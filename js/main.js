@@ -16,7 +16,7 @@ try {
   const s = JSON.parse(localStorage.getItem(KEY)) || {}; for (const k in store.opt) if (typeof s.opt?.[k] === 'boolean') store.opt[k] = s.opt[k]; store.name = str(s.name, 14); store.board = boardOf(s.board);
   store.scores = readScores(s.scores); store.pending = readPending(s.pending);
   const g = s.game; if (g && Array.isArray(g.players) && g.players.length >= 1 && g.players.length <= 4 && g.players.every(p => p && typeof p === 'object')) {
-    const ps = g.players.map((p, i) => ({ no: i + 1, score: int(p.score, 0, 1e15), rank: int(p.rank, 1, 9), prog: int(p.prog, 0, 17), balls: int(p.balls, 0, 3), extra: int(p.extra, 0, 99), bonus: int(p.bonus, 25000, 5e6), jackpot: int(p.jackpot, 20000, 5e6), hold: p.hold === true, a: int(p.a, 0, 99), b: int(p.b, 0, 999), c: int(p.c, 0, 255) })), cur = int(g.cur, 0, ps.length - 1);
+    const ps = g.players.map((p, i) => ({ no: i + 1, score: int(p.score, 0, 1e15), rank: int(p.rank, 1, 9), prog: int(p.prog, 0, 17), balls: int(p.balls, 0, 3), extra: int(p.extra, 0, 99), given: int(p.given, 0, 99), bonus: int(p.bonus, 25000, 5e6), jackpot: int(p.jackpot, 20000, 5e6), hold: p.hold === true, a: int(p.a, 0, 99), b: int(p.b, 0, 999), c: int(p.c, 0, 255) })), cur = int(g.cur, 0, ps.length - 1);
     if (ps[cur].balls > 0) store.game = { board: boardOf(g.board), cur, players: ps };
   }
 } catch {}
