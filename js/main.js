@@ -191,7 +191,7 @@ function crash(e) {
   if (crashes < 3) console.error(e); crashes++; if (!paused && !G.over) { pause(); $('menuText').textContent = 'Es gab einen Fehler. Dein Spielstand ist gesichert – spiel weiter oder lade die Seite neu.'; }
 }
 function frame(ms) {
-  const dt = Math.min(.05, (ms - prev) / 1000 || 0); prev = ms;
+  const dt = Math.max(0, Math.min(.05, (ms - prev) / 1000 || 0)); prev = ms; // Der Bildstempel kann vor dem Startmoment liegen: Zeit nie rückwärts
   if (!paused && now() >= hold) { acc += dt * SPEED; while (acc >= DT) { G.tick(); acc -= DT; } } hud(); view.frame(G, dt, pull());
 }
 (async () => {

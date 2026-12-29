@@ -49,7 +49,7 @@ kbd{font:inherit;background:var(--glass);border-radius:5px;padding:1px 7px}
 /* Farbwelten der Tische */
 :root[data-board=hotel]{--ink:#ffe9d6;--dim:#e0a9bd;--plum:#4a0f2c;--deep:#1a0714;--coral:#ff5fa2;--sun:#5fe6d8;--glass:#14040d;--hi:#7a1846;--hi2:#6b1840;--sheet:#1a0714b8}
 :root[data-board=nature]{--ink:#f6f3d8;--dim:#cfe0c4;--plum:#24482f;--deep:#10241a;--coral:#e88a3c;--sun:#ffd35c;--glass:#0a1811;--hi:#3f7048;--hi2:#2d5836;--sheet:#10241ab8}
-#boards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#boards legend{margin-bottom:6px;float:none}#boards label{cursor:pointer;display:block}
+#boards{display:grid;align-items:stretch;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#boards legend{margin-bottom:6px;float:none}#boards label{cursor:pointer;display:grid}
 #boards span{display:grid;gap:6px;justify-items:center;padding:6px 4px 8px;border-radius:12px;background:#ffffff14;text-align:center;height:100%;align-content:start;color:var(--dim)}#boards canvas{width:100%;height:clamp(84px,17vh,150px);object-fit:cover;object-position:50% 42%;border-radius:8px;display:block}#boards b{font-size:14px;line-height:1.15}#boards input:checked+span{box-shadow:0 0 0 3px var(--sun)}
 #lbs .sw{flex:1 1 90px}#lbs span{font-size:14px;line-height:1.15;text-align:center;padding:4px 6px}
 @media(max-width:400px){#table li{flex-wrap:wrap;gap:0 10px}#table li span{flex:1 1 0;min-width:45%}#table small{order:3;flex:0 0 100%}}

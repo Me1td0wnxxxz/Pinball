@@ -43,7 +43,8 @@ export function railAt(R, s) {
   return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, z: a[2] + (b[2] - a[2]) * t, dx: (b[0] - a[0]) / L, dy: (b[1] - a[1]) / L };
 }
 
-export const C = { y: 0xffd23f, o: 0xff8a2a, r: 0xff4436, g: 0x52e86b, b: 0x55b8ff, w: 0xfff2d6, p: 0xc88bff, k: 0xff5fa2, t: 0x3fe0d0 };
+// Kein Weiß: Eine weiße, runde Lampe sähe aus wie die Kugel (w = Lachs)
+export const C = { y: 0xffd23f, o: 0xff8a2a, r: 0xff4436, g: 0x52e86b, b: 0x55b8ff, w: 0xff9468, p: 0xb56bff, k: 0xff5fa2, t: 0x3fe0d0 };
 export const FL_REST = 28 * Math.PI / 180, FL_UP = -31 * Math.PI / 180;
 // Lampen: (id, x, y, Form, Farbe, Größe, Drehung°)
 export const lampKit = () => { const lamps = []; return [lamps, (id, x, y, shape, col, size = 1.3, rot = 0) => lamps.push({ id, x, y, shape, col: C[col], size, rot })]; };

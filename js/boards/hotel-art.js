@@ -5,7 +5,7 @@ const cream = '#ffe9d6', pink = '#ff5fa2', teal = '#3fe0d0', wine = '#4a0f2c';
 export const theme = {
   dim: .42,
   env: 0x1a0714, glow: [0xff5fa2, 0x3fe0d0], hemi: [0xffd9e6, 0x3a0d26], trim: 0xff5fa2, cab: 0x3b0c24, side: 0xb04a78, flipper: 0xff5fa2, ramp: [0x0f6f78, 0x3fe0d0], levels: [0xff5fa2, 0xffb056, 0xffe14d, 0x7df9ff],
-  bumper: { disc: { body: 0x18090f, dome: 0xffe9d6 }, tanz: { body: 0xe8c9a0, dome: 0xff5fa2 } }, targets: { hl: 0xff3355, hr: 0xff3355, key: 0xffd23f, gast: 0x3fe0d0, bad: 0x55b8ff },
+  bumper: { disc: { body: 0x18090f, dome: 0x9c1f57 }, tanz: { body: 0xe8c9a0, dome: 0xff5fa2 } }, targets: { hl: 0xff3355, hr: 0xff3355, key: 0xffd23f, gast: 0x3fe0d0, bad: 0x55b8ff },
 };
 const heart = (g, x, y, s, side = 0) => { // side: -1 linke, 1 rechte Hälfte mit Bruchkante
   g.save(); g.translate(x, y); g.scale(s, s); if (side) { path(g, [[0, -1.4], [.22, -.75], [-.2, -.3], [.24, .2], [-.12, .6], [0, 1.4], [side * 2, 1.4], [side * 2, -1.4]], true); g.clip(); }
