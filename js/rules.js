@@ -11,7 +11,8 @@ const BUMP = ['bump1', 'bump2', 'bump3', 'bump4'], IN = ['in1', 'in2', 'in3'], L
 const g3 = p => [p + '1', p + '2', p + '3'];
 const DROP = [...g3('boost'), ...g3('medal'), ...g3('mult')];
 const SPOT = [...g3('fuelT'), ...g3('mis'), ...g3('hazL'), ...g3('hazR'), 'dest'];
-const LANES = [...IN, ...LL, 'outL', 'outR', 'retL', 'retR', 'bonus'];
+const ORB = ['orb1', 'orb2', 'orb3', 'orb4'];
+const LANES = [...IN, ...LL, ...ORB, 'outL', 'outR', 'retL', 'retR', 'bonus'];
 const FLAGS = ['flagL!', 'flagR!'], WORM = ['wormY', 'wormR', 'wormG'];
 
 // Schritt: t Text ({n} = Restzähler), on Ereignisse, n Anzahl, go Pfeile, all: jedes Ereignis einzeln nötig
@@ -235,6 +236,9 @@ export class Game {
         this.info(a ? 'Angriffs-Bumper aufgerüstet' : 'Start-Bumper aufgerüstet'); U.sound('step'); this.progress(a ? 'upAttack' : 'upLaunch');
       } }
       this.add(g === 'in' ? 2000 : 500);
+    } else if (g === 'orb') { // Umlaufbahn: alle vier Felder um den Bumper oben links
+      this.add(1000); U.sound('roll', n); const l = this.L['orb' + (n - 1)];
+      if (l.bl < this.t) { l.on = true; if (ORB.every((_, i) => this.L['orb' + i].on)) { ORB.forEach((_, i) => this.flash('orb' + i, 3)); this.info(`Umlaufbahn komplett: ${fmt(this.add(50000))}`); U.sound('extra'); } }
     } else if (g === 'fuel') { this.add(500); U.sound('roll', n); this.refuel(n * 2 - 1); }
     else if (g === 'outL' || g === 'outR') { if (this.t < s.extra) { s.extra = 0; this.extraBall(); } this.add(20000); U.sound('out'); }
     else if (g === 'retL' || g === 'retR') { U.sound('roll', 4); if (s.warpLit[g]) { s.warpLit[g] = false; this.add(25000); this.info('Rückkehrbahn: 25.000'); } else this.add(5000); }

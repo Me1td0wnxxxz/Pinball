@@ -67,10 +67,10 @@ export class View {
     // Einbahn-Tore: am Ende des Startkanals und über der linken Bahn
     for (const [a, b] of [...T.gates.map(o => [o.a, o.b]), [[66.7, 5], [66.7, 11.4]]]) { const o = this.add(new THREE.BoxGeometry(Math.hypot(b[0] - a[0], b[1] - a[1]), 2.6, .5), this.std(0xfff2d6, { emissive: 0xfff2d6, emissiveIntensity: .35 }), X((a[0] + b[0]) / 2), 3.4, Z((a[1] + b[1]) / 2)); o.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]); }
     // Startrampe und Auslauf des Bumper-Decks: gläserne Bänder mit Metallholmen
-    for (const [R, hw, op] of [[T.ramp, 3.2, .42], [T.drop, 2.3, .4]]) {
-      const P = R.P, pos = [], idx = [], L = [], Rr = []; P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * hw, ny = dx / l * hw, y = p[2] + .15; pos.push(X(p[0] + nx), y, Z(p[1] + ny), X(p[0] - nx), y, Z(p[1] - ny)); L.push(new V3(X(p[0] + nx), y + 1.6, Z(p[1] + ny))); Rr.push(new V3(X(p[0] - nx), y + 1.6, Z(p[1] - ny))); if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } });
-      const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setIndex(idx); rg.computeVertexNormals();
-      this.add(rg, new THREE.MeshStandardMaterial({ color: 0xc88bff, transparent: true, opacity: op, side: 2, roughness: .1, metalness: .2, depthWrite: false }), 0, 0, 0, false).renderOrder = 5;
+    for (const [R, hw, op] of [[T.ramp, 3.4, .72], [T.drop, 2.7, .8]]) {
+      const P = R.P, pos = [], col = [], idx = [], L = [], Rr = [], c0 = new THREE.Color(0x7a45c8), c1 = new THREE.Color(0xb58cff); P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * hw, ny = dx / l * hw, y = p[2] + .15; pos.push(X(p[0] + nx), y, Z(p[1] + ny), X(p[0] - nx), y, Z(p[1] - ny)); const c = i % 6 < 3 ? c0 : c1; col.push(c.r, c.g, c.b, c.r, c.g, c.b); L.push(new V3(X(p[0] + nx), y + 1.6, Z(p[1] + ny))); Rr.push(new V3(X(p[0] - nx), y + 1.6, Z(p[1] - ny))); if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } });
+      const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); rg.setIndex(idx); rg.computeVertexNormals();
+      this.add(rg, new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: op, side: 2, roughness: .4, metalness: 0, depthWrite: false }), 0, 0, 0, false).renderOrder = 5;
       [L, Rr].forEach(a => this.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(a), 90, .3, 6), metal));
     }
     // Abflusssperre, Startfeder
