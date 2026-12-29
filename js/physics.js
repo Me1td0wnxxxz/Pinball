@@ -39,7 +39,7 @@ export class World {
   feed() { this.ball = { x: 95.7, y: 168, z: 0, vx: 0, vy: 0, mode: 'lane', s: 0, v: 0, still: 0 }; this.inside = {}; }
   // p 0..1: die Steighöhe wächst linear, dadurch ist der Skill Shot gut dosierbar
   plunge(p) {
-    const b = this.ball; if (!b || b.mode !== 'lane') return;
+    const b = this.ball; if (!b || b.mode !== 'lane') return; p = p > 0 ? Math.min(1, p) : 0; // fängt auch NaN ab
     b.mode = 'launch'; b.s = 0; b.v = Math.sqrt(2 * GRAV * (45 + p * 150)); b.gates = 0; b.passed = false;
     this.emit('launch', p);
   }
@@ -63,8 +63,10 @@ export class World {
     if (b.mode === 'free') this.freeStep(b, dt);
     else if (b.mode === 'launch') this.launchStep(b, dt);
     else if (b.mode === 'ramp') this.rampStep(b, dt);
-    else if (b.mode === 'held' && b.outAt && this.t >= b.outAt) {
-      const h = this.holes[b.hole]; b.outAt = 0; b.last = h.id; b.lastT = this.t;
+    // Sicherung: Hat niemand die Freigabe geplant (Fehler in Ton oder Anzeige), kommt die Kugel nach 4 s von selbst heraus
+    else if (b.mode === 'held' && !b.outAt) { b.wait = (b.wait || 0) + dt; if (b.wait > 4) { b.outAt = this.t; if (!this.holes[b.hole]) b.hole = 'hyper'; } }
+    else if (b.mode === 'held' && this.t >= b.outAt) {
+      const h = this.holes[b.hole]; b.outAt = b.wait = 0; b.last = h.id; b.lastT = this.t;
       this.free(h.x, h.y, h.out[0] + rnd(9), h.out[1] + rnd(9)); this.emit('eject', h.id);
     }
   }

@@ -1,0 +1,36 @@
+// Belastungstest: node tests/fuzz.mjs [Sekunden je Teil]. Sucht Endlos-Zustände, durchschossene Wände und kaputte Zustände.
+import { World } from '../js/physics.js';
+import { Game, MISSIONS, RANKS } from '../js/rules.js';
+import * as T from '../js/table.js';
+const SEC = (+process.argv[2] || 12) * 1000, bad = {}, fail = (k, x) => { (bad[k] ||= []).push(x); }, R = a => (Math.random() * 2 - 1) * a, pick = a => a[Math.floor(Math.random() * a.length)];
+const quiet = () => ({ info() {}, sound() {}, vib() {}, spark() {}, shake() {}, music() {}, celebrate() {}, sync() {}, gameOver() {} });
+// 1. Schienen: aus jeder Geschwindigkeit kommt die Kugel in endlicher Zeit wieder herunter
+for (const rail of ['ramp', 'drop']) for (let v = 20; v <= 480; v += .5) { const w = new World(() => {}); w.feed(); Object.assign(w.ball, { mode: 'ramp', rail, s: 0, v }); let i = 0; while (w.ball?.mode === "ramp" && i++ < 15000) w.step(); if (w.ball?.mode === 'ramp') fail('Schiene ' + rail + ' hängt', v); }
+for (let p = 0; p <= 1; p += .002) { const w = new World(() => {}); w.feed(); w.plunge(p); let i = 0; while (w.ball?.mode === 'launch' && i++ < 15000) w.step(); if (w.ball?.mode === 'launch') fail('Startkanal hängt', p); }
+for (const p of [NaN, -1, 5, undefined, Infinity]) { const w = new World(() => {}); w.feed(); w.plunge(p); for (let i = 0; i < 20000 && w.ball?.mode === 'launch'; i++) w.step(); if (w.ball && !Number.isFinite(w.ball.x + w.ball.y)) fail('Startkraft ungültig', String(p)); }
+// 2. Keine Kugel dringt in Wände oder Inseln ein, auch nicht bei Höchsttempo und hämmernden Flippern
+const inside = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
+const solids = [...T.islands, ...T.slings.map(s => s.pts)]; let end = Date.now() + SEC;
+while (Date.now() < end) {
+  const w = new World((e, d) => { if (e === 'hole') w.release(d, .05); }); w.feed(); w.free(47, 95, R(480), R(480)); let last = [47, 95];
+  for (let i = 0; i < 12000 && w.ball; i++) { if (i % 90 === 0) w.flip.forEach(f => { f.on = Math.random() < .5; }); if (i % 700 === 0) w.nudge(R(300), R(300)); w.step(); const b = w.ball; if (b?.mode !== 'free') continue; if (solids.some(p => inside(p, b.x, b.y))) { fail('Kugel in Insel', [last, b.x, b.y].flat().map(v => +v.toFixed(1)) + ''); break; } if (b.x > 94.3 || b.x < 1) { fail('Kugel hinter der Wand', [last, b.x, b.y].flat().map(v => +v.toFixed(1)) + ''); break; } last = [b.x, b.y]; }
+}
+// 3. Regeln unter Zufallsereignissen: Zustand bleibt gültig
+const EV = [...T.targets.map(t => ['target', t.id]), ...T.rolls.map(r => ['roll', r.id]), ...T.bumpers.map(b => ['bumper', b.id]), ['ramp'], ['flag', 'flagL'], ['flag', 'flagR'], ['spin', 'flagL'], ['spinStop', 'flagR'], ['sling', 'slingL'], ['drain'], ['kicker', 'kickL'], ['deployed', 3], ['eject', 'hyper'], ['block'], ['rampIn']];
+end = Date.now() + SEC;
+while (Date.now() < end) {
+  const G = new Game(quiet()); G.start(1 + Math.floor(Math.random() * 4)); let ball = 0;
+  for (let k = 0; k < 2500 && !G.over; k++) {
+    const r = Math.random(), [e, d] = pick(EV); try {
+      if (r < .5) { if (e !== 'drain' || G.w.ball) { if (e === 'drain') G.w.ball = null; G.on(e, d); } } else if (r < .56) { const h = pick(T.holes).id; if (G.w.ball) { G.w.free(47, 95, 0, 0); G.w.ball.mode = 'held'; G.on('hole', h); } } else if (r < .6) G.nudge(R(1), R(1)); else if (r < .7) G.flipper(pick('LR'), Math.random() < .5); else if (r < .75) G.plunge(Math.random()); else if (r < .76) { G.s.sel = pick(Object.keys(MISSIONS)); if (!G.M) G.accept(); }
+      for (let i = Math.random() * 300 | 0; i > 0; i--) G.tick();
+    } catch (x) { fail('Ausnahme: ' + x.message, e + ':' + d); break; }
+    const p = G.p, s = G.s; if (!p) { fail('kein Spieler', G.cur); break; }
+    if (![p.score, p.bonus, p.jackpot, p.prog, p.extra].every(v => Number.isSafeInteger(v) && v >= 0) || p.rank < 1 || p.rank > 9 || p.balls < 0 || p.balls > 3 || s.fuel < 0 || s.fuel > 11 || s.mult < 0 || s.mult > 4 || /undefined|NaN|\{n\}/.test(G.mText)) { fail('Zustand ungültig', JSON.stringify([p, s.fuel, s.mult, G.mText])); break; }
+    if (G.timers.length > 60) { fail('Zeitgeber stauen sich', G.timers.length); break; }
+    if (!G.w.ball && !G.over) { if (++ball > 400) { fail('Keine Kugel mehr im Spiel', G.mText); break; } } else ball = 0;
+  }
+}
+// 4. Ein Fehler in Ton oder Grafik darf die Kugel nicht für immer festhalten
+{ const G = new Game({ ...quiet(), sound(n) { if (n === 'hyper') throw new Error('Ton'); } }); G.start(1); G.w.free(...['x', 'y'].map(k => T.holes[0][k]), 0, 0); for (let i = 0; i < 9000; i++) try { G.tick(); } catch {} if (G.w.ball?.mode === 'held') fail('Kugel bleibt nach Fehler im Loch', 1); }
+const k = Object.keys(bad); for (const n of k) console.log('FEHLER', n, '×' + bad[n].length, '| z. B.', bad[n].slice(0, 3).join('  ')); console.log(k.length ? k.length + ' Fehlerarten' : 'Belastungstest OK'); process.exit(k.length ? 1 : 0);

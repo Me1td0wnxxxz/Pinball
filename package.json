@@ -1,1 +1,1 @@
-{"type":"module","private":true,"name":"orbit-cadet","scripts":{"start":"python3 -m http.server 8080","test":"node tests/sim.mjs"}}
+{"type":"module","private":true,"name":"orbit-cadet","scripts":{"start":"python3 -m http.server 8080","stamp":"node tests/stamp.mjs","test":"node tests/stamp.mjs check && node tests/sim.mjs 5 && node tests/shots.mjs && node tests/drop.mjs 20 && node tests/fuzz.mjs","test:ui":"node tests/ui.cjs"}}

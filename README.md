@@ -48,6 +48,7 @@ node tests/sim.mjs 30     # Bot spielt 30 Partien: nichts hängt, jedes Element 
 node tests/flow.mjs v     # Spielfluss: Ballzeit, Verlustwege, Ereignisse je Kugel
 node tests/drop.mjs       # Taschen-Suche: Bleibt irgendwo eine Kugel hängen?
 node tests/stamp.mjs      # vor jedem Veröffentlichen: Cache-Version setzen
+node tests/fuzz.mjs       # Belastungstest: Wände, Regeln, Fehlerfälle
 node tests/shots.mjs      # Schusskarte der Flipper
 node tests/ui.cjs         # UI-Härtetest (braucht Playwright): Displaygrößen, defekter Speicher, Neuladen, Grafikverlust …
 ```

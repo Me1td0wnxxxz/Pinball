@@ -1,6 +1,11 @@
 // Alle Klänge werden live synthetisiert – keine Samples, keine fremden Aufnahmen.
 let ctx, master, mus, noiseBuf, last = {}, want = { sound: true, music: true }, mode = 0, step = 0, next = 0, timer;
+let broken = false;
+// Ton ist Beiwerk: Kann das Gerät keinen öffnen, läuft das Spiel stumm weiter
 export function unlock() {
+  if (broken) return; try { open(); } catch (e) { broken = true; ctx = null; clearInterval(timer); console.warn('Kein Ton:', e); }
+}
+function open() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     ctx = new AC(); const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination);
@@ -8,9 +13,9 @@ export function unlock() {
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     timer = setInterval(sched, 60);
   }
-  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  if (ctx.state !== 'running') ctx.resume()?.catch(() => {});
 }
-export const suspend = () => ctx?.suspend().catch(() => {});
+export const suspend = () => ctx?.suspend()?.catch(() => {});
 export const setAudio = o => Object.assign(want, o);
 export const music = m => { mode = m; };
 function tone(f0, f1, dur, type = 'square', vol = .2, at = 0, out = master) {
@@ -42,7 +47,8 @@ export function sound(n, a) {
 }
 // Eigene Hintergrundmusik: Bass + Arpeggio, in Missionen schneller und dichter
 const CH = [[45, 57, 60, 64], [41, 53, 57, 60], [48, 55, 60, 64], [43, 55, 59, 62]], hz = m => 440 * 2 ** ((m - 69) / 12);
-function sched() {
+function sched() { try { beat(); } catch (e) { console.warn(e); clearInterval(timer); } }
+function beat() {
   if (!ctx || ctx.state !== 'running') return; if (!want.music) { next = 0; return; } if (next < ctx.currentTime) next = ctx.currentTime + .05;
   while (next < ctx.currentTime + .2) {
     const d = mode ? .125 : .17, c = CH[(step >> 4) % 4], at = next - ctx.currentTime, i = step % 16;
