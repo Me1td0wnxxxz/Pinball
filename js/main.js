@@ -154,7 +154,8 @@ function hud() {
   const k = G.players.length > 1 ? G.cur + ':' + G.players.map(p => p.score) : ''; if (cache.k !== k) { cache.k = k; $('players').innerHTML = k && G.players.map((q, i) => `<li class="${i === G.cur ? 'on' : ''}"><span>Spieler ${q.no}</span><span>${fmt(q.score)}</span></li>`).join(''); }
   if (charge && pull() >= 1) pullEnd(); const L = inLane(); $('plunger').classList.toggle('off', !L); $('plunger').firstChild.style.transform = `scaleX(${pull()})`;
 }
-let prev = 0, acc = 0;
+// Spieltempo: die ganze Spieluhr läuft schneller, Flugbahnen und Balance bleiben gleich
+const SPEED = 1.25; let prev = 0, acc = 0;
 function loop(ms) {
   requestAnimationFrame(loop); try { frame(ms); crashes = Math.max(0, crashes - .01); } catch (e) { crash(e); }
 }
@@ -164,7 +165,7 @@ function crash(e) {
 }
 function frame(ms) {
   const dt = Math.min(.05, (ms - prev) / 1000 || 0); prev = ms;
-  if (!paused && now() >= hold) { acc += dt; while (acc >= DT) { G.tick(); acc -= DT; } } hud(); view.frame(G, dt, pull());
+  if (!paused && now() >= hold) { acc += dt * SPEED; while (acc >= DT) { G.tick(); acc -= DT; } } hud(); view.frame(G, dt, pull());
 }
 (async () => {
   try { await Promise.race([Promise.all([document.fonts.load('700 20px "Chakra Petch"'), document.fonts.load('20px DSEG')]), new Promise(r => setTimeout(r, 2500))]); } catch {}

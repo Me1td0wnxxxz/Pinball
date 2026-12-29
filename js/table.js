@@ -94,7 +94,7 @@ export const rolls = [
 
 // Löcher / Auswurfmulden
 export const holes = [
-  { id: 'hyper', x: 71.4, y: 29.6, r: 3.2, out: [48, 62], col: 0x9fe8ff },
+  { id: 'hyper', x: 71.4, y: 29.6, r: 3.2, out: [147, 190], col: 0x9fe8ff },
   { id: 'black', x: 19, y: 46, r: 2.4, out: [55, -60], col: 0x7a5cff, vmax: 220 },
   { id: 'wormY', x: 27.6, y: 31.4, r: 2.5, out: [-45, 25], col: 0xffd23f },
   { id: 'wormR', x: 78.4, y: 98.8, r: 2.5, out: [-14, 90], col: 0xff4d4d },

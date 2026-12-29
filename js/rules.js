@@ -193,7 +193,7 @@ export class Game {
         U.sound('ramp'); if (!this.M && s.sel && s.fuel > 0) this.accept(); else this.progress('ramp'); break;
       }
       case 'hole': this.hole(d); break;
-      case 'eject': U.sound('eject'); if (d === 'hyper') { s.reflexHyper = this.t + 5; } if (d === 'black' || d === 'hyper') s.reflexRamp = Math.max(s.reflexRamp, this.t + 5); break;
+      case 'eject': U.sound(d === 'hyper' ? 'kick' : 'eject'); if (d === 'hyper') { U.shake(.8); U.vib(30); s.reflexHyper = this.t + 5; } if (d === 'black' || d === 'hyper') s.reflexRamp = Math.max(s.reflexRamp, this.t + 5); break;
       case 'kicker': U.sound('kick'); U.vib(30); this.info('Gerettet!'); break;
       case 'block': U.sound('wall', 90); break;
     }
@@ -248,7 +248,7 @@ export class Game {
   }
   hole(id) {
     const s = this.s, w = this.w, p = this.p, U = this.ui; U.vib(20); let wait = 1.2, out = id;
-    if (id === 'hyper') {
+    if (id === 'hyper') { wait = .7;
       const n = s.hyper; s.hyper = Math.min(4, n + 1); s.hyperT = this.t + 60; U.sound('hyper');
       if (n === 0) this.info(`Hyperraum: ${fmt(this.add(10000))}`);
       else if (n === 1) { this.big(`Jackpot: ${fmt(this.special(p.jackpot))}`); p.jackpot = 20000; U.sound('extra'); }
