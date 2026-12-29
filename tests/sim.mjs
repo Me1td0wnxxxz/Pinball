@@ -50,6 +50,9 @@ for (const id of ['wormY', 'wormR', 'wormG']) for (const dest of [0, 1, 2, 3]) {
   const all = ['wormY', 'wormR', 'wormG'], out = {}; for (let i = 0; i < 40; i++) { const G = new Game(ui); G.start(1); G.s.dest = dest; let o; G.w.release = x => { o = x; }; G.hole(id); out[o] = 1; if (dest && all[dest - 1] === id) assert(G.s.replay); }
   assert(!out[id]); assert.deepEqual(Object.keys(out).sort(), dest && all[dest - 1] !== id ? [all[dest - 1]] : all.filter(x => x !== id).sort());
 }
+// Umlaufbahn: vier Felder um den Bumper oben links, je 1.000, komplett 50.000, danach wieder von vorn
+{ const G = new Game(ui); G.start(1); for (let i = 0; i < 1000; i++) G.tick(); const lap = () => { const a = G.p.score; for (let i = 1; i < 5; i++) G.roll('orb' + i); return G.p.score - a; };
+  assert.equal(lap(), 54000); for (let i = 0; i < 4000; i++) G.tick(); assert.equal(lap(), 54000); }
 // Startkanal: schwach = kurzer Ausgang rechts, voll = oben im Bogen; Skill Shot an der gelben Marke (62 %)
 { const go = p => { let g; const w = new World((e, d) => { if (e === 'deployed') g = [d, w.ball.y]; }); w.feed(); w.plunge(p); for (let i = 0; i < 6000 && !g; i++) w.step(); return g; };
   assert.equal(go(.62)[0], 3); assert(go(.2)[1] > 100); assert(go(1)[1] < 20); }
