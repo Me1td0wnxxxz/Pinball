@@ -5,19 +5,22 @@ import * as A from './audio.js';
 import * as O from './online.js';
 const $ = id => document.getElementById(id), KEY = 'orbit-cadet';
 // Gespeichertes nie blind übernehmen: Browserdaten können alt, defekt oder manipuliert sein
-const int = (v, lo, hi, d = lo) => Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d, str = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
+const int = (v, lo, hi, d = lo) => Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d, str = O.clean;
 const store = { scores: [], opt: { sound: true, music: true, vib: true }, name: '', game: null, pending: [] };
+const readScores = a => !Array.isArray(a) ? [] : a.filter(e => e && Number.isFinite(e.score) && e.score > 0).map(e => ({ name: str(e.name, 14) || 'Unbekannt', score: int(e.score, 0, 1e15), rank: RANKS.includes(e.rank) ? e.rank : '' })).sort((a, b) => b.score - a.score).slice(0, 10);
+const readPending = a => !Array.isArray(a) ? [] : a.filter(e => e && /^[\da-f-]{36}$/i.test(e.id) && str(e.name, 14) && Number.isFinite(e.score) && e.score > 0).map(e => ({ id: e.id, name: str(e.name, 14), score: int(e.score, 1, 1e11), rank: int(e.rank, 1, 9) })).slice(-20);
 try {
   const s = JSON.parse(localStorage.getItem(KEY)) || {}; for (const k in store.opt) if (typeof s.opt?.[k] === 'boolean') store.opt[k] = s.opt[k]; store.name = str(s.name, 14);
-  if (Array.isArray(s.scores)) store.scores = s.scores.filter(e => e && Number.isFinite(e.score) && e.score > 0).map(e => ({ name: str(e.name, 14) || 'Unbekannt', score: int(e.score, 0, 1e15), rank: RANKS.includes(e.rank) ? e.rank : '' })).sort((a, b) => b.score - a.score).slice(0, 10);
-  if (Array.isArray(s.pending)) store.pending = s.pending.filter(e => e && /^[\da-f-]{36}$/i.test(e.id) && str(e.name, 14) && Number.isFinite(e.score) && e.score > 0).map(e => ({ id: e.id, name: str(e.name, 14), score: int(e.score, 1, 1e11), rank: int(e.rank, 1, 9) })).slice(-20);
+  store.scores = readScores(s.scores); store.pending = readPending(s.pending);
   const g = s.game; if (g && Array.isArray(g.players) && g.players.length >= 1 && g.players.length <= 4 && g.players.every(p => p && typeof p === 'object')) {
     const ps = g.players.map((p, i) => ({ no: i + 1, score: int(p.score, 0, 1e15), rank: int(p.rank, 1, 9), prog: int(p.prog, 0, 17), balls: int(p.balls, 0, 3), extra: int(p.extra, 0, 99), bonus: int(p.bonus, 25000, 5e6), jackpot: int(p.jackpot, 20000, 5e6), hold: p.hold === true })), cur = int(g.cur, 0, ps.length - 1);
     if (ps[cur].balls > 0) store.game = { cur, players: ps };
   }
 } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
-let view, ready = false, armed = 0, overTimer = 0, crashes = 0, paused = true, infoEnd = 0, charge = 0, shown = 0, wake, queue = [];
+// Zweiter Tab: dessen Bestenliste übernehmen, statt sie beim nächsten Speichern zu überschreiben
+addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; try { const s = JSON.parse(e.newValue); store.scores = readScores(s.scores); store.pending = readPending(s.pending); if (!$('scores').hidden) drawScores(); } catch {} });
+let hold = 0, guard = 0, view, ready = false, armed = 0, overTimer = 0, crashes = 0, paused = true, infoEnd = 0, charge = 0, shown = 0, wake, queue = [];
 const now = () => performance.now() / 1000;
 
 const ui = {
@@ -25,7 +28,7 @@ const ui = {
   big(t) { const b = $('big'); b.textContent = t; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); },
   sound(n, a) { try { A.sound(n, a); } catch (e) { console.warn(e); } }, music: m => A.music(m), vib(ms) { if (store.opt.vib) navigator.vibrate?.(ms); },
   spark: id => view?.spark(id), shake: (a, x) => view?.shake(a, x), celebrate(v) { view?.celebrate(); ui.big(`Mission erfüllt! +${fmt(v)}`); }, sync() { shown = G.p.score; keep(); },
-  gameOver(ps) { mine = null; queue = ps.filter(p => p.score > 0 && (O.enabled || store.scores.length < 10 || p.score > store.scores.at(-1).score)).map(p => ({ no: p.no, score: p.score, rank: RANKS[p.rank - 1] })); store.game = null; save(); overTimer = setTimeout(() => { overTimer = 0; paused = true; menu(false); showScores(); }, 1400); },
+  gameOver(ps) { mine = null; queue = ps.filter(p => p.score > 0 && (O.enabled || store.scores.length < 10 || p.score > store.scores.at(-1).score)).map(p => ({ no: p.no, score: p.score, rank: RANKS[p.rank - 1] })); store.game = null; save(); overTimer = setTimeout(() => { overTimer = 0; paused = true; menu(false); showScores(); guard = now() + .6; }, 1400); },
 };
 const G = new Game(ui);
 // Spielstand sichern: ein Neuladen oder ein vom Handy beendeter Tab kostet nur die laufende Kugel
@@ -58,21 +61,25 @@ const down = e => {
 };
 let plungeId = null; const up = e => { flip('L', e.pointerId, false); flip('R', e.pointerId, false); if (e.pointerId === plungeId) { plungeId = null; pullEnd(); } };
 $('app').addEventListener('pointerdown', down); addEventListener('pointerup', up); addEventListener('pointercancel', up);
-$('app').addEventListener('touchstart', e => { if (e.cancelable && !e.target.closest('#menuBtn')) e.preventDefault(); }, { passive: false }); addEventListener('contextmenu', e => e.preventDefault()); addEventListener('gesturestart', e => e.preventDefault());
+$('app').addEventListener('touchstart', e => { if (e.cancelable && !e.target.closest('#menuBtn')) e.preventDefault(); }, { passive: false }); addEventListener('contextmenu', e => { if (e.target.id !== 'name') e.preventDefault(); });
+// Die Bestenliste erscheint, während noch auf die Flipper getippt wird: Tipper der ersten Momente zählen nicht
+$('scores').addEventListener('click', e => { if (now() < guard) { e.preventDefault(); e.stopPropagation(); } }, true); addEventListener('gesturestart', e => e.preventDefault());
 
 // ---- Menü
-function menu(resumable) { armed = 0; $('menu').hidden = false; $('resume').hidden = !resumable; $('play').textContent = resumable ? 'Neues Spiel' : 'Spiel starten'; $('play').classList.toggle('main', !resumable); $('menuText').textContent = resumable ? 'Pause' : 'Missionen annehmen, Treibstoff halten, zum Flottenadmiral aufsteigen.'; sheets(); }
+function menu(resumable) { armed = 0; $('menu').hidden = false; $('resume').hidden = !resumable; $('play').textContent = resumable ? 'Neues Spiel' : 'Spiel starten'; $('play').classList.toggle('main', !resumable); $('menuText').textContent = resumable ? 'Pause' : 'Missionen annehmen, Treibstoff halten, zum Flottenadmiral aufsteigen.'; sheets(); if (store.pending.length) loadWorld(); }
 function pause() { if (paused || G.over) return; paused = true; releaseAll(); keep(); menu(true); A.suspend(); unlockScreen(); }
 function resume() {
   if (!ready) return; if (!G.players.length && store.game) { clearTimeout(overTimer); G.restore(store.game); shown = G.p.score; }
-  if (G.over || !G.players.length) return; closeSheets(); $('menu').hidden = true; sheets(); paused = false; prev = performance.now(); acc = 0; A.unlock(); lock(); document.activeElement?.blur(); }
+  if (G.over || !G.players.length) return; closeSheets(); $('menu').hidden = true; sheets(); paused = false; prev = performance.now(); acc = 0; A.unlock();
+  // Kugel unterwegs: erst die Finger sortieren lassen
+  hold = 0; if (G.w.ball && G.w.ball.mode !== 'lane') { hold = now() + 1.5; ui.big('Gleich geht’s weiter'); } lock(); document.activeElement?.blur(); }
 // Laufendes Spiel nur nach zweitem Tippen verwerfen
-function arm() { armed = now() + 4; $('play').textContent = 'Wirklich? Spiel geht verloren'; setTimeout(() => { if (armed && now() >= armed) disarm(); }, 4100); }
+function arm() { if (!armed) armedAt = now(); armed = now() + 4; $('play').textContent = 'Wirklich? Spiel geht verloren'; setTimeout(() => { if (armed && now() >= armed) disarm(); }, 4100); }
 function disarm() { armed = 0; if (!$('resume').hidden) $('play').textContent = 'Neues Spiel'; }
 function begin() {
-  if (!ready) return; clearTimeout(overTimer); overTimer = 0; flushQueue(); closeSheets(); armed = 0; A.unlock(); A.music(0); releaseAll(); G.start(+document.querySelector('[name=n]:checked').value); $('menu').hidden = true; sheets(); paused = false; shown = 0; prev = performance.now(); acc = 0; $('info').textContent = ''; lock(); document.activeElement?.blur(); }
+  if (!ready) return; clearTimeout(overTimer); overTimer = 0; flushQueue(); closeSheets(); armed = 0; A.unlock(); A.music(0); releaseAll(); hold = 0; G.start(+document.querySelector('[name=n]:checked').value); $('menu').hidden = true; sheets(); paused = false; shown = 0; prev = performance.now(); acc = 0; $('info').textContent = ''; lock(); document.activeElement?.blur(); }
 // Offene Dialoge: nur der oberste ist bedienbar, der Fokus kehrt beim Schließen zurück
-let opener = null, topSheet = null;
+let armedAt = 0, opener = null, topSheet = null;
 function sheets() {
   const top = ['help', 'scores', 'menu'].map($).find(e => !e.hidden) || null; for (const e of [$('app'), $('menu'), $('scores'), $('help')]) e.inert = !!top && e !== top;
   if (top === topSheet) return; topSheet = top; if (!top) return; const back = top.id === 'menu' && opener; opener = back ? null : opener; (back || top.querySelector('.card')).focus({ preventScroll: true });
@@ -81,7 +88,7 @@ function openSheet(id) { opener = document.activeElement?.closest?.('#menu butto
 function closeSheets() { if (!$('scores').hidden) flushQueue(); $('help').hidden = $('scores').hidden = true; sheets(); }
 async function lock() { if (wake && !wake.released) return; try { wake = await navigator.wakeLock?.request('screen'); if (paused) unlockScreen(); } catch {} }
 function unlockScreen() { wake?.release?.().catch(() => {}); wake = null; }
-$('play').onclick = () => { if ($('resume').hidden || armed && now() < armed) begin(); else arm(); }; $('resume').onclick = resume; $('menuBtn').onclick = () => G.over ? menu(false) : pause();
+$('play').onclick = () => { if ($('resume').hidden || armed && now() < armed && now() > armedAt + .4) begin(); else if (!armed || now() >= armed) { armed = 0; arm(); } }; $('resume').onclick = resume; $('menuBtn').onclick = () => G.over ? menu(false) : pause();
 $('bHelp').onclick = () => { openSheet('help'); }; $('bScores').onclick = () => { openSheet('scores'); showScores(); }; const deep = () => { if (location.hash === '#bestenliste' && ready && paused) { $('help').hidden = true; if ($('scores').hidden) $('bScores').onclick(); } }; addEventListener('hashchange', deep);
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheets);
 if (document.documentElement.requestFullscreen) $('bFull').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }; else $('bFull').hidden = true;
@@ -102,7 +109,8 @@ function drawScores() {
   const w = tab === 'world', list = w ? world || [] : store.scores, T = $('table'); document.querySelectorAll('[name=tab]').forEach(r => r.checked = r.value === tab); T.textContent = '';
   $('worldInfo').textContent = !w ? '' : worldState || (store.pending.length ? 'Dein Ergebnis wird übertragen, sobald die Verbindung steht.' : ''); $('retry').hidden = !(w && worldState && !sending);
   if (!list.length && !(w && !world)) { const li = document.createElement('li'); li.textContent = 'Noch keine Einträge. Hol dir den ersten!'; T.append(li); }
-  list.forEach((s, i) => { const li = document.createElement('li'), a = document.createElement('span'), r = document.createElement('small'), b = document.createElement('b'); a.textContent = `${i + 1}. ${s.name}`; r.textContent = w ? RANKS[s.rank - 1] : s.rank; b.textContent = fmt(s.score); if (mine && (w ? s.id === mine.id : s === mine)) li.className = 'me'; li.append(a, r, b); T.append(li); });
+  list.forEach((s, i) => { const li = document.createElement('li'), a = document.createElement('span'), r = document.createElement('small'), b = document.createElement('b'); a.textContent = `${i + 1}. ${s.name}`; r.textContent = w ? RANKS[s.rank - 1] : s.rank; b.textContent = fmt(s.score); if (mine && (w ? s.id === mine.id : s === mine || s.name === mine.name && s.score === mine.score)) li.className = 'me'; li.append(a, r, b); T.append(li); });
+  const me = T.querySelector('.me'); if (me) { const a = me.getBoundingClientRect(), b = T.getBoundingClientRect(); if (a.bottom > b.bottom || a.top < b.top) T.scrollTop += a.top - b.top - (b.height - a.height) / 2; }
   $('share').textContent = mine ? 'Mein Ergebnis teilen' : 'Bestenliste teilen'; $('place').hidden = !mine?.place; if (mine?.place) $('place').textContent = `Platz ${fmt(mine.place)} weltweit`;
 }
 // Offene Ergebnisse senden. Nur vom Server abgelehnte (400) werden verworfen, alles andere bleibt für später liegen.
@@ -142,7 +150,7 @@ const cache = {}, txt = (id, v) => { if (cache[id] !== v) { cache[id] = v; $(id)
 function hud() {
   if (infoEnd && now() > infoEnd) { infoEnd = 0; $('info').textContent = ''; } const p = G.p; if (!p) return;
   shown += (p.score - shown) * .25; if (Math.abs(p.score - shown) < 5) shown = p.score; const sc = String(Math.round(shown)); if (cache.score !== sc) { cache.score = sc; $('score').dataset.v = sc; $('score').setAttribute('aria-label', fmt(shown) + ' Punkte'); } if (cache.len !== sc.length) { cache.len = sc.length; $('score').parentNode.style.setProperty('--n', Math.max(10, sc.length)); } txt('mission', G.mText); txt('rank', RANKS[p.rank - 1]); txt('mult', '×' + [1, 2, 3, 5, 10][G.s.mult]);
-  txt('balls', G.over ? '–' : `${Math.min(3, 4 - p.balls)}/3${p.extra ? ' +' + p.extra : ''}`); const f = G.s.fuel; if (cache.f !== f) { cache.f = f; $('fuel').style.width = f / 11 * 100 + '%'; $('fuel').className = f < 3 ? 'low' : ''; }
+  txt('ballsT', G.players.length > 1 ? `Spieler ${p.no} · Kugel` : 'Kugel'); txt('balls', G.over ? '–' : `${Math.min(3, 4 - p.balls)}/3${p.extra ? ' +' + p.extra : ''}`); const f = G.s.fuel; if (cache.f !== f) { cache.f = f; $('fuel').style.width = f / 11 * 100 + '%'; $('fuel').className = f < 3 ? 'low' : ''; }
   const k = G.players.length > 1 ? G.cur + ':' + G.players.map(p => p.score) : ''; if (cache.k !== k) { cache.k = k; $('players').innerHTML = k && G.players.map((q, i) => `<li class="${i === G.cur ? 'on' : ''}"><span>Spieler ${q.no}</span><span>${fmt(q.score)}</span></li>`).join(''); }
   if (charge && pull() >= 1) pullEnd(); const L = inLane(); $('plunger').classList.toggle('off', !L); $('plunger').firstChild.style.transform = `scaleX(${pull()})`;
 }
@@ -156,7 +164,7 @@ function crash(e) {
 }
 function frame(ms) {
   const dt = Math.min(.05, (ms - prev) / 1000 || 0); prev = ms;
-  if (!paused) { acc += dt; while (acc >= DT) { G.tick(); acc -= DT; } } hud(); view.frame(G, dt, pull());
+  if (!paused && now() >= hold) { acc += dt; while (acc >= DT) { G.tick(); acc -= DT; } } hud(); view.frame(G, dt, pull());
 }
 (async () => {
   try { await Promise.race([Promise.all([document.fonts.load('700 20px "Chakra Petch"'), document.fonts.load('20px DSEG')]), new Promise(r => setTimeout(r, 2500))]); } catch {}
@@ -166,5 +174,9 @@ function frame(ms) {
   new ResizeObserver(() => view.resize()).observe($('stage')); view.resize(); window.game = G; window.view = view; requestAnimationFrame(loop);
   ready = window.ready = true; $('play').disabled = false; if (store.game) { menu(true); $('menuText').textContent = 'Du hast ein angefangenes Spiel.'; } else menu(false);
   deep(); if (store.pending.length) loadWorld();
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    // Neue Version ist komplett geladen: sofort wechseln, aber nur, wenn gerade niemand spielt oder liest
+    const had = !!navigator.serviceWorker.controller; let done = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !done && !G.players.length && $('scores').hidden && $('help').hidden) { done = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { if (had) return r.update(); }).catch(() => {});
+  }
 })();
