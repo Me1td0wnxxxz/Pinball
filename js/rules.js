@@ -142,11 +142,11 @@ export class Game extends Core {
     switch (e) {
       case 'launch': U.sound('launch', d); U.shake(d * .6); break;
       case 'gate': U.sound('gate', d); if (this.skill) this.set('skill' + d, 1); break;
-      case 'back': for (let i = 0; i < 6; i++) this.set('skill' + i, 0); break;
+      case 'back': for (let i = 0; i < 5; i++) this.set('skill' + i, 0); break;
       case 'deployed':
         this.launched = true; if (this.skill) {
           this.skill = false; const v = this.add(SKILL[d]); if (v) this.info(`${d === 3 ? 'Perfekter ' : ''}Skill Shot: ${fmt(v)}`); if (d === 3) U.sound('extra');
-          for (let i = 0; i < 6; i++) if (this.lit('skill' + i)) this.flash('skill' + i, 1.4);
+          for (let i = 0; i < 5; i++) if (this.lit('skill' + i)) this.flash('skill' + i, 1.4);
           s.reflexRamp = s.reflexHyper = this.t + 5;
         }
         s.save = this.t + 10; break;
@@ -272,7 +272,7 @@ export class Game extends Core {
     st('rfRamp', t < s.reflexRamp ? 2 : 0); st('again', this.launched ? tm(s.save) : 1); st('replay', s.replay);
     st('wormY', !s.dest || s.dest === 1 ? (s.dest ? 2 : 0) : 0); st('wormR', s.dest === 2 ? 2 : 0); st('wormG', s.dest === 3 ? 2 : 0); st('dest', !!s.dest);
     if (L.kickL.bl < t) st('kickL', this.w.kick.kickL); if (L.kickR.bl < t) st('kickR', this.w.kick.kickR);
-    if (!this.launched && this.skill && this.w.ball?.mode === 'lane') for (let i = 0; i < 6; i++) st('skill' + i, Math.floor(t * 8) % 8 === i || i === 2 && Math.floor(t * 4) % 2 === 0);
+    if (!this.launched && this.skill && this.w.ball?.mode === 'lane') for (let i = 0; i < 5; i++) st('skill' + i, Math.floor(t * 8) % 7 === i || i === 2 && Math.floor(t * 4) % 2 === 0);
     const go = this.M ? MISSIONS[this.M.id].steps[this.M.i].go : s.fuel <= 0 ? ['fuel6', 'fuelT'] : s.sel ? ['ramp'] : ['mis'];
     for (const k in L) if (k.startsWith('go_')) st(k, this.launched && go.includes(k.slice(3)) ? 2 : 0);
   }

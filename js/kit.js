@@ -65,7 +65,7 @@ export const lower = {
 };
 
 // Startkanal mit Kuppel: cx, cy = Mitte, rx/ry = Außenwand; die Kugel läuft 2,8 weiter innen, die Innenwand steht 5,7 weiter innen
-export const SKILL_Y = [100, 64, 38, 26, 17.5, 11];
+export const SKILL_Y = [72, 66, 60, 54, 48];
 export function dome(cx, cy, rx, ry, from) {
   const inner = arc(cx, cy, rx - 5.7, 288, 360, 16, ry - 5.7), launch = rail([[95.7, 168, 0], ...arc(cx, cy, rx - 2.8, 360, 288, 26, ry - 2.8).map(p => [...p, 0])]), g = inner[0][0];
   return { outer: arc(cx, cy, rx, from, 360, 28, ry), inner, launch, oneway: [[g, cy - ry * Math.sqrt(1 - ((g - cx) / rx) ** 2) + .3], [g, inner[0][1]]],

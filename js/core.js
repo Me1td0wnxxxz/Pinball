@@ -1,6 +1,6 @@
 // Gemeinsamer Spielkern aller Tische: Spieler, Punkte, Lampen, Kugelverlust, Klappen, Tilt. Kein DOM, läuft auch in Node.
 import { World, DT } from './physics.js';
-export const MULT = [1, 2, 3, 5, 10], SKILL = [0, 15000, 30000, 75000, 30000, 15000, 7500];
+export const MULT = [1, 2, 3, 5, 10], SKILL = [0, 10000, 25000, 100000, 25000, 5000];
 export const fmt = n => Math.round(n).toString().replace(/\B(?=(\d{3})+$)/g, '.');
 
 // Ton und Anzeige sind Beiwerk: Ihre Fehler werden gemeldet, halten aber nie die Spielregeln an

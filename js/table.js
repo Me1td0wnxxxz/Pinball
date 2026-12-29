@@ -24,7 +24,7 @@ export const walls = [
 // Massive Inseln
 export const islands = [
   // zwischen Treibstoffschacht und Startrampe
-  [[9.3, 48], [15, 65], [30, 70.5], [39.8, 84], [39.8, 90], [38.9, 90], [38.9, 83.5], [31.6, 83.5], [31.6, 93], [30.8, 93], [20, 78], [12, 68], [8.8, 60], [8.2, 52]],
+  [[9.3, 48], [15, 65], [30, 70.5], [41.2, 85], [42.6, 90.6], [41.7, 90.6], [40, 83.5], [31.6, 83.5], [31.6, 93], [30.8, 93], [20, 78], [12, 68], [8.8, 60], [8.2, 52]],
   // Multiplikator-Insel mit gelbem Wurmloch
   [[33.5, 22.3], [37.8, 25], [38.5, 34.5], [28, 42], [32, 35], [30.4, 26]],
   // Sichel zwischen Bumperfeld und Jackpot-Schacht mit grünem Wurmloch
@@ -102,17 +102,17 @@ export const gates = [{ a: [1.7, 43.5], b: [9.3, 48] }];
 export const blocker = { x: 47, y: 172, r: 1.7 };
 
 // Startrampe: über den Treibstoffschacht hinweg auf das Bumper-Deck; drop: vom Deck in die linke Rücklaufbahn
-export const ramp = rail([[35.2, 89, 0], [34, 81, 5.5], [29.5, 74, 8.5], [22, 69.5, 9], [13.5, 69, 9], [7.6, 71.6, 8], [6, 76, 5], [8.2, 81.6, 0]], true);
+export const ramp = rail([[36, 89, 0], [34.4, 81, 5.5], [29.5, 74, 8.5], [22, 69.5, 9], [13.5, 69, 9], [7.6, 71.6, 8], [6, 76, 5], [8.2, 81.6, 0]], true);
 export const drop = rail([[11.75, 118.8, 0], [11.5, 124, 5], [11, 131, 4], [11, 138, 0]], true);
 // Ellipsenbogen des Startkanals, endet im Tor oberhalb der Eintrittsbahnen
 export const launch = rail([[95.7, 168, 0], ...arc(55, 52, 40.7, 360, 288, 26, 45.6).map(p => [...p, 0])]);
-export const RAMP_IN = { x0: 32, x1: 38.5, y: 89.6 }, DROP_IN = { x0: 9, x1: 14.5, y: 118.8 };
-export const CHUTE_EXIT_Y = 116, SKILL_Y = [100, 64, 38, 26, 17.5, 11];
+export const RAMP_IN = { x0: 32, x1: 41, y: 89.6 }, DROP_IN = { x0: 9, x1: 14.5, y: 118.8 };
+export const CHUTE_EXIT_Y = 116, SKILL_Y = [72, 66, 60, 54, 48];
 const chuteX = y => y > 52 ? 95.7 : 55 + 40.7 * Math.sqrt(1 - ((52 - y) / 45.6) ** 2);
 
 // Schienen mit Einlauf (dir -1: von unten, 1: von oben), Bergauf-Bremse und Auswurf am Ende
 export const rails = [
-  { id: 'ramp', rail: ramp, in: { ...RAMP_IN, dir: -1 }, up: 2.5, down: .5, drag: .3, end: { r: 45, vy: 35 }, look: [3.4, .72] },
+  { id: 'ramp', rail: ramp, in: { ...RAMP_IN, dir: -1 }, up: 2.5, down: .5, drag: .3, end: { r: 45, vy: 35 }, look: [3.9, .72] },
   { id: 'drop', rail: drop, in: { ...DROP_IN, dir: 1 }, up: .5, down: .5, drag: .8, look: [2.7, .8] },
 ];
 export const oneway = [[66.7, 3.5], [66.7, 11.4]], exit = { x: 89.8, y: CHUTE_EXIT_Y, vx: -75, vy: -20 };

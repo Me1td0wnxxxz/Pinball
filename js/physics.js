@@ -95,7 +95,7 @@ export class World {
     const q = railAt(T.launch, b.s); b.x = q.x; b.y = q.y; b.z = 0; b.vx = q.dx * b.v; b.vy = q.dy * b.v;
     if (b.v > 0) {
       if (q.y < T.CHUTE_EXIT_Y) b.passed = true;
-      while (b.gates < 6 && q.y < T.SKILL_Y[b.gates]) this.emit('gate', b.gates++);
+      while (b.gates < T.SKILL_Y.length && q.y < T.SKILL_Y[b.gates]) this.emit('gate', b.gates++);
       if (b.s >= T.launch.len) { const v = Math.min(130, Math.max(45, b.v)); this.free(q.x - 1.4, q.y - .3, q.dx * v, q.dy * v); this.emit('deployed', b.gates); }
     } else if (b.passed && q.y >= T.CHUTE_EXIT_Y) { this.free(T.exit.x, T.exit.y, T.exit.vx + rnd(12), T.exit.vy); this.emit('deployed', b.gates); }
     else if (b.s <= 0) { b.mode = 'lane'; b.s = 0; b.v = 0; b.x = 95.7; b.y = 168; this.emit('back'); }

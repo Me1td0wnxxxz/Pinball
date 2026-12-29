@@ -49,7 +49,7 @@ export class Quest extends Core {
   }
   lost() {
     const s = this.s, w = this.w, left = (w.crowd || w.balls).filter(b => !b.gone).length + w.added.length;
-    if (this.t < s.mbSave) { this.after(.6, () => { if (!this.tilted && w.ball && s === this.s) { w.addBall(89.8, 116, -75, -20); this.ui.sound('eject'); } }); return; }
+    if (this.t < s.mbSave) { this.after(.6, () => { if (!this.tilted && w.ball && s === this.s && w.balls.length + w.added.length < 4) { w.addBall(89.8, 116, -75, -20); this.ui.sound('eject'); } }); return; }
     this.ui.sound('low'); if (left <= 1 && s.mb) { s.mb = false; if (!this.M) this.ui.music(0); this.info('Eine Kugel übrig'); }
   }
   // Zielgruppe, in der jeder Treffer die nächste Lampe füllt; true, wenn alle leuchten
@@ -75,9 +75,9 @@ export class Quest extends Core {
     switch (e) {
       case 'launch': U.sound('launch', d); U.shake(d * .6); break;
       case 'gate': U.sound('gate', d); if (this.skill) this.set('skill' + d, 1); break;
-      case 'back': for (let i = 0; i < 6; i++) this.set('skill' + i, 0); break;
+      case 'back': for (let i = 0; i < 5; i++) this.set('skill' + i, 0); break;
       case 'deployed':
-        this.launched = true; if (this.skill) { this.skill = false; const v = this.add(SKILL[d]); if (v) this.info(`${d === 3 ? 'Perfekter ' : ''}Skill Shot: ${fmt(v)}`); if (d === 3) U.sound('extra'); for (let i = 0; i < 6; i++) if (this.lit('skill' + i)) this.flash('skill' + i, 1.4); }
+        this.launched = true; if (this.skill) { this.skill = false; const v = this.add(SKILL[d]); if (v) this.info(`${d === 3 ? 'Perfekter ' : ''}Skill Shot: ${fmt(v)}`); if (d === 3) U.sound('extra'); for (let i = 0; i < 5; i++) if (this.lit('skill' + i)) this.flash('skill' + i, 1.4); }
         s.save = this.t + 10; break;
       case 'lost': this.lost(); break;
       case 'wall': U.sound('wall', d); break;
@@ -99,7 +99,7 @@ export class Quest extends Core {
     const st = (id, v) => { L[id].on = v === true || v === 1; if (v === 2) L[id].bl = t + .1; }, near = u => u > t ? (u - t < 6 ? 2 : 1) : 0;
     st('again', this.launched ? near(s.mb ? Math.max(s.save, s.mbSave) : s.save) : 1); st('replay', s.replay); for (let i = 0; i < 4; i++) st('mult' + i, i < s.mult); for (let i = 0; i < 9; i++) st('rank' + i, i < this.p.rank);
     if (L.kickL.bl < t) st('kickL', w.kick.kickL); if (L.kickR.bl < t) st('kickR', w.kick.kickR); st('retL', 0); st('retR', 0);
-    if (!this.launched && this.skill && w.ball?.mode === 'lane') for (let i = 0; i < 6; i++) st('skill' + i, Math.floor(t * 8) % 8 === i || i === 2 && Math.floor(t * 4) % 2 === 0 ? 1 : 0);
+    if (!this.launched && this.skill && w.ball?.mode === 'lane') for (let i = 0; i < 5; i++) st('skill' + i, Math.floor(t * 8) % 7 === i || i === 2 && Math.floor(t * 4) % 2 === 0 ? 1 : 0);
     const go = [...this.M ? this.D.missions[this.M.id].steps[this.M.i].go : [], ...this.hints(t)];
     for (const k in L) if (k.startsWith('go_')) st(k, this.launched && go.includes(k.slice(3)) ? 2 : 0);
     this.beat?.(t, st);

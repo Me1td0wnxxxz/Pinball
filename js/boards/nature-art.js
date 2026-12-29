@@ -4,7 +4,7 @@ import { T, river } from './nature.js';
 const ink = '#f3f0d2', moss = '#2f5a3a';
 export const theme = {
   env: 0x0c1f1a, glow: [0xffc877, 0x7fd8ff], hemi: [0xeaf6dc, 0x1f3a22], trim: 0xd98a3d, cab: 0x4a2f1c, side: 0x7a5a38, flipper: 0xffa63d, ramp: [0x8a5a2c, 0xd6a35c], levels: [0x9fd8ff, 0xff8fb8, 0xffd23f, 0xff7a2a],
-  bumper: { pilz: { body: 0xf3ead2, dome: 0xd8432f }, hive: { body: 0xc98a24, dome: 0xffc93d } }, targets: { wald: 0x4fbf5a, tier: 0xffa63d },
+  bumper: { pilz: { body: 0xf3ead2, dome: 0xd8432f }, hive: { body: 0xc98a24, dome: 0xffc93d }, tanne: { body: 0x6b4423, dome: 0x3f8a48 } }, targets: { wald: 0x4fbf5a, tier: 0xffa63d, holz: 0xb5793f, angel: 0x3fb0e0 },
 };
 // Höhenfeld für die Höhenlinien der Karte
 const hills = [[16, 66, 20, 1.2], [47, 70, 12, .8], [86, 62, 15, 1.1], [60, 30, 26, .7], [20, 22, 16, .8], [47, 116, 34, -.6], [84, 150, 22, .5], [10, 150, 20, .5]], alt = (x, y) => hills.reduce((a, [hx, hy, r, h]) => a + h * Math.exp(-((x - hx) ** 2 + (y - hy) ** 2) / (r * r)), 0) + .05 * Math.sin(x * .21) * Math.cos(y * .17);
@@ -12,6 +12,11 @@ export function field(scale) {
   const [c, g] = canvas(scale), bg = g.createLinearGradient(0, 0, 0, 180); bg.addColorStop(0, '#1d4a4a'); bg.addColorStop(.35, moss); bg.addColorStop(.7, '#47703a'); bg.addColorStop(1, '#23402b'); g.fillStyle = bg; g.fillRect(0, 0, 100, 180);
   // Höhenlinien: Marschierende Quadrate auf einem Raster
   const q = 2, A = Array.from({ length: 92 }, (_, j) => Array.from({ length: 49 }, (_, i) => alt(i * q, j * q))); for (let lv = -.5, n = 0; lv < 1.6; lv += .11, n++) { g.strokeStyle = n % 4 ? 'rgba(243,240,210,.13)' : 'rgba(243,240,210,.28)'; g.lineWidth = n % 4 ? .22 : .38; g.beginPath(); for (let y = 0; y < 180; y += q) for (let x = 0; x < 94; x += q) { const v = [A[y / q][x / q], A[y / q][x / q + 1], A[y / q + 1][x / q + 1], A[y / q + 1][x / q]].map(a => a - lv), P = [[x, y], [x + q, y], [x + q, y + q], [x, y + q]], o = []; for (let i = 0; i < 4; i++) { const k = (i + 1) % 4; if (v[i] > 0 !== v[k] > 0) { const f = v[i] / (v[i] - v[k]); o.push([P[i][0] + (P[k][0] - P[i][0]) * f, P[i][1] + (P[k][1] - P[i][1]) * f]); } } for (let i = 0; i + 1 < o.length; i += 2) { g.moveTo(...o[i]); g.lineTo(...o[i + 1]); } } g.stroke(); }
+  // Der begehbare Wald: moosiger Boden mit Farn und Laub
+  const wald = [[9.3, 66], [9.3, 48], [14, 45.5], [20, 47], [31, 55], [35, 63], [34.2, 73.5]]; let z = 7; const R = () => (z = z * 16807 % 2147483647) / 2147483647;
+  g.save(); path(g, wald, true); g.clip(); g.fillStyle = '#1f4a2b'; g.fillRect(0, 40, 47, 40); for (let i = 0; i < 260; i++) { g.fillStyle = ['#2f6b3a', '#3f7f3f', '#5c8a3c', '#7a5a2c'][i % 4] + '99'; g.beginPath(); g.ellipse(9 + R() * 27, 45 + R() * 30, .5 + R() * 1.1, .3 + R() * .5, R() * 3, 0, 7); g.fill(); } g.setLineDash([1.6, 1.2]); g.strokeStyle = '#ffd98a'; g.lineWidth = .6; path(g, [[24, 50], [21, 59], [13, 62.8]]); g.stroke(); path(g, [[21, 59], [30, 67], [37, 74]]); g.stroke(); g.setLineDash([]); g.restore();
+  // Tierspur im Mittelfeld
+  T.rolls.filter(r => r.id.startsWith('spur')).forEach((r, i) => { g.fillStyle = 'rgba(20,34,20,.55)'; g.beginPath(); g.arc(r.x, r.y, 3.3, 0, 7); g.fill(); g.fillStyle = '#d9c08a'; for (const a of [-1, -.35, .35, 1]) { g.beginPath(); g.ellipse(r.x + 2.6 * Math.sin(a), r.y - 2.5 * Math.cos(a), .42, .62, a, 0, 7); g.fill(); } });
   // Fluss mit Sandufer
   g.lineCap = g.lineJoin = 'round'; [[14.5, '#c9b277'], [12.6, '#2f7f9a'], [10, '#3b9bb8']].forEach(([w, k]) => { g.strokeStyle = k; g.lineWidth = w; path(g, river); g.stroke(); });
   // Wanderweg, gestrichelt
@@ -25,7 +30,7 @@ export function field(scale) {
   [36.5, 43.5, 50.5].forEach((x, i) => { for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; g.fillStyle = ['#ff9ac0', '#ffd98a', '#c9a2ff'][i]; g.beginPath(); g.arc(x + 1.3 * Math.cos(a), 21 + 1.3 * Math.sin(a), .95, 0, 7); g.fill(); } g.fillStyle = '#fff6d0'; g.beginPath(); g.arc(x, 21, .8, 0, 7); g.fill(); });
   T.bumpers.forEach(b => { g.fillStyle = 'rgba(12,30,22,.45)'; g.beginPath(); g.arc(b.x, b.y, b.r + 2, 0, 7); g.fill(); });
   T.lamps.forEach(l => { if (l.shape === 'o') { g.fillStyle = 'rgba(16,28,18,.88)'; g.beginPath(); g.arc(l.x, l.y, l.size + .45, 0, 7); g.fill(); } });
-  text(g, 'NOCHMAL', 47, 161, 1.7, ink, 0, .1); text(g, 'ADLERFLUG', 30.4, 97, 1.5, ink); text(g, 'EULE', 47, 94, 1.6, ink); text(g, 'BÄR', 89.2, 101, 1.8, ink); text(g, 'FLUSSAUF', 78.6, 113.4, 1.4, ink); text(g, 'SONNENRAD', 5.4, 66, 1.05, ink); text(g, 'WALD', 16, 95, 1.7, ink, -.6);
+  text(g, 'NOCHMAL', 47, 161, 1.7, ink, 0, .1); text(g, 'ADLERFLUG', 30.4, 97, 1.5, ink); text(g, 'EULE', 47, 94, 1.6, ink); text(g, 'BÄR', 89.2, 101, 1.8, ink); text(g, 'FLUSSAUF', 78.6, 113.4, 1.4, ink); text(g, 'LAGERFEUER', 6.3, 116, 1.05, ink, .85); text(g, 'ANGELN', 88.6, 117, 1.2, ink); text(g, 'FUCHSBAU', 14.5, 67.4, 1.05, '#ffd98a', .3); text(g, 'SONNENRAD', 5.4, 66, 1.05, ink); text(g, 'WALD', 16, 95, 1.7, ink, -.6);
   return c;
 }
 export function tops(scale) {
@@ -43,7 +48,9 @@ export function decor({ THREE, S, X, Z, tex, std, add, calm }) {
   const snow = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, roughness: .9 }); add(new THREE.PlaneGeometry(94, 180).rotateX(-Math.PI / 2), snow, X(47), .055, 0, false);
   // Tannen auf den Hängen
   const green = std(0x2f6b3a, { roughness: .85 }), bark = std(0x6b4423, { roughness: .9 }), kegel = new THREE.ConeGeometry(1.5, 3.6, 9), stamm = new THREE.CylinderGeometry(.35, .4, 1.2, 7);
-  [[14, 52, 1], [18, 58, 1.2], [15, 66, 1.1], [22, 66, .9], [15, 76, 1.1], [21, 76, 1], [87, 58, 1.1], [90, 64, 1.2], [85, 65, .9], [89.5, 70.5, .9]].forEach(([x, y, k]) => { const a = add(kegel, green, X(x), 5.4 + 2.6 * k, Z(y)); a.scale.setScalar(k); add(stamm, bark, X(x), 5.8, Z(y)); });
+  [[17, 56, 1.15], [24.5, 63.3, 1.15], [13, 74, 1], [15, 81, 1.1], [21, 76, 1], [87, 58, 1.1], [90, 64, 1.2], [85, 65, .9], [89.5, 70.5, .9]].forEach(([x, y, k]) => { const a = add(kegel, green, X(x), 5.4 + 2.6 * k, Z(y)); a.scale.setScalar(k); add(stamm, bark, X(x), 5.8, Z(y)); });
+  // Lagerfeuer am Holzstapel, brennt nach allen drei Holzzielen
+  const flamme = add(new THREE.ConeGeometry(1, 3, 8), new THREE.MeshBasicMaterial({ color: 0xff9a2e, transparent: true, opacity: .9, toneMapped: false }), X(2.6), 2, Z(117.2), false);
   // Der große Baum wächst mit
   const leaf = std(0x5fbf52, { roughness: .8 }), tree = new THREE.Group(), trunk = new THREE.Mesh(new THREE.CylinderGeometry(.6, 1.1, 4.5, 10), bark); trunk.position.y = 2.2; tree.add(trunk); for (const [x, y, z, r] of [[0, 6, 0, 2.6], [-1.8, 4.8, .6, 1.8], [1.9, 5, .3, 1.9], [.2, 4.6, 1.5, 1.7]]) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), leaf); o.position.set(x, y, z); tree.add(o); } tree.position.set(X(47.4), 5, Z(67.5)); S.add(tree); let size = .4;
   // Biber
@@ -55,6 +62,7 @@ export function decor({ THREE, S, X, Z, tex, std, add, calm }) {
   return (G, dt, t) => {
     const k = G.over ? Math.floor(t / 6) % 4 : G.season, e = Math.min(1, dt * 1.6), w = G.w, m = w.movers[0]; for (const [a, b] of [[leaf.color, LEAF], [green.color, FIR], [pm.color, AIR], [wm.color, WATER], [field.material.color, TINT]]) a.lerp(b[k], e);
     snow.opacity += ((k === 3 ? .5 : 0) - snow.opacity) * e; flow += ((k === 3 ? 0 : 1) - flow) * e; if (!calm) wt.offset.y = (wt.offset.y + dt * .55 * flow) % 1; size += ((G.over ? 1 : .42 + .62 * G.growth) - size) * e; tree.scale.setScalar(size); tree.rotation.z = calm ? 0 : Math.sin(t * 1.3) * .03 - (w.wind || 0) * .002;
+    const f = G.flapHold?.L > G.t ? 1 : .35; flamme.scale.setScalar(f * (calm ? 1 : 1 + .15 * Math.sin(t * 13)));
     const h = Math.max(0, 1 - (w.t - m.hit) * 2.5); bib.position.set(X(m.x), h * 1.4, Z(m.y)); bib.rotation.y = m.vx < 0 ? Math.PI : 0; bib.rotation.z = h * .5;
     if (n) { const fall = [3, 1.5, 6, 5][k], wind = (w.wind || 0) * .3 + 2; for (let i = 0; i < n; i++) { const j = i * 3; P[j + 1] -= fall * (.6 + v[i]) * dt; P[j] += (wind * (.5 + v[i]) + Math.sin(t * 2 + i) * 2) * dt; if (P[j + 1] < .3) P[j + 1] = 24; if (P[j] > 50) P[j] -= 100; if (P[j] < -50) P[j] += 100; } pg.attributes.position.needsUpdate = true; }
   };
