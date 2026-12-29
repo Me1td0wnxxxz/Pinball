@@ -51,4 +51,24 @@ if (id !== 'space') for (let k = 0; k < 60; k++) { const G = new Game(quiet()); 
 for (let n = 0; n < 40; n++) { const G = new Game(quiet()); G.start(1); G.launched = true; const end = G.t + 60; G.flapHold.L = G.flapHold.R = end; for (let i = 0; i < 300; i++) { const [e, d] = pick(EV.filter(v => v[0] !== 'drain')); G.on(e, d); if (G.flapHold.L < end || G.flapHold.R < end) { fail('Klappenzeit verkürzt', e + ':' + d); break; } } }
 // 8. Rettungskatapult: Bei offener Klappe muss die Kugel wirklich gerettet sein, statt gleich wieder ins Loch zu fallen
 for (const K of T.kickers) { let lost = 0, n = 0; for (; n < 150; n++) { const G = new Game(quiet()); G.start(1); G.launched = true; G.flapT = K.id === 'kickL' ? 17 : 27; let fired = 0, end = 0; const on = G.w.emit; G.w.emit = (e, d) => { if (e === 'kicker') fired = 1; on(e, d); }; for (let i = 0; i < 32; i++) G.tick(); G.w.free(K.x + R(1.5), 148, 0, 60); for (let i = 0; i < 6000 && !end; i++) { G.tick(); const b = G.w.ball; if (!b) end = 1; else if (fired && b.y < 158 && Math.abs(b.x - K.x) > 5) end = 2; else if (fired && b.y > 172) end = 1; } if (!fired || end !== 2) lost++; } if (lost) fail(`Katapult ${K.id} rettet nicht`, `${lost} von ${n}`); }
+// 9. Ganze Partien mit Rütteln, Tilt, mehreren Spielern sowie Unterbrechen und Fortsetzen aus dem Gerätespeicher: Jede endet, kein Stand geht verloren
+end = Date.now() + SEC; const least = id === 'space' ? 1e6 : 25e4; let games = 0, tilts = 0, loads = 0;
+do {
+  const N = 1 + games % 4, ui = quiet(); let done = 0; ui.gameOver = () => { done = 1; }; let G = new Game(ui), i = 0; G.start(N); const wild = Math.random() * .004;
+  for (; !done && i < 9e6; i++) {
+    try { G.tick(); } catch (x) { fail('Ausnahme: ' + x.message, x.stack.split('\n')[1]); break; } if (i % 8) continue; const b = G.w.ball;
+    if (b?.mode === 'lane' && b.s === 0) G.plunge(Math.random()); if (Math.random() < wild) { G.nudge(R(1), R(1)); if (G.tilted) tilts++; }
+    for (const k of [0, 1]) { const f = T.flippers[k], u = b ? (b.x - f.x) * f.dir : -1; G.flipper('LR'[k], !!b && b.y > 154 && b.y < 169 && u > 4 && u < 14 && Math.random() < .5); }
+    if (Math.random() < .00004 && !G.over && G.p.balls > 0) { const old = JSON.stringify({ players: G.players, cur: G.cur }); G = new Game(ui); G.restore(JSON.parse(old)); loads++; if (JSON.stringify(G.players.map(p => [p.score, p.rank, p.given])) !== JSON.stringify(JSON.parse(old).players.map(p => [p.score, p.rank, p.given]))) { fail('Stand nach Fortsetzen anders', old); break; } }
+    for (const p of G.players) if (!Number.isSafeInteger(p.score) || p.given > 4 || p.extra > 4) { fail('Spieler ungültig', JSON.stringify(p)); done = 1; }
+  }
+  if (!done) fail('Partie endet nicht', G.mText); games++;
+  // Untergrenze der Datenbank (setup.sql): Ein ehrliches Ergebnis darf nie als Schummelei abgelehnt werden
+  for (const p of G.players) if (p.score < (p.rank - 1) * least) fail('Weltliste würde ablehnen', `Rang ${p.rank} mit ${p.score}`);
+} while (Date.now() < end || games < 4);
+// Knappster ehrlicher Weg je Rang: nur Auftragsprämien, sonst keine Punkte
+if (id === 'space') { const { BOARD, tierOf } = await import('../js/rules.js'); for (let k = 0; k < 400; k++) { const G = new Game(quiet()); G.start(1); for (let n = 0; n < 40 && G.p.rank < 9; n++) { G.s.sel = pick(BOARD[tierOf(G.p.rank)]); G.accept(); let g = 0; while (G.M && g++ < 300) { const st = MISSIONS[G.M.id].steps[G.M.i]; G.progress(st.on[g % st.on.length]); } if (G.p.score < (G.p.rank - 1) * least) { fail('Weltliste würde ablehnen', `Rang ${G.p.rank} mit ${G.p.score}`); break; } } } }
+// 10. Das Bandenraster übersieht keine Bande, die die Kugel in diesem Schritt berühren kann
+{ const w = new World(() => {}, T); for (let k = 0; k < 40000; k++) { const x = -3 + Math.random() * 106, y = -3 + Math.random() * 183, near = w.near(x, y), dx = x + R(1.5), dy = y + R(1.5); for (const s of w.segs) if (dx >= s.x0 && dx <= s.x1 && dy >= s.y0 && dy <= s.y1 && !near.includes(s)) { fail('Bande fehlt im Raster', [x, y].map(v => v.toFixed(1)) + ''); break; } } }
+console.log(`${id}: ${games} Partien, ${tilts} Tilts, ${loads} fortgesetzt`);
 const k = Object.keys(bad); for (const n of k) console.log('FEHLER', n, '×' + bad[n].length, '| z. B.', bad[n].slice(0, 3).join('  ')); console.log(k.length ? k.length + ' Fehlerarten' : 'Belastungstest OK ' + id); process.exit(k.length ? 1 : 0);

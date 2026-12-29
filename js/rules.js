@@ -112,7 +112,7 @@ export class Game extends Core {
     this.after(5, () => { if (!this.M) this.showSelect(); });
   }
   rankUp(n) {
-    const p = this.p; this.s.bonusLit = true; p.prog += p.rank <= 3 ? n * 2 : n; /* die ersten Ränge gehen schneller, sonst blieben die meisten Partien Kadett */ if (p.prog < 18) return false;
+    const p = this.p; this.s.bonusLit = true; p.prog += p.rank <= 3 ? 12 : n; /* erste Ränge: immer zwei Missionen. Eine allein gäbe weniger Punkte, als die Weltliste je Rang verlangt */ if (p.prog < 18) return false;
     p.prog = 0; if (p.rank < 9) { p.rank++; this.big(`Beförderung: ${RANKS[p.rank - 1]}`); this.ui.sound('promote'); }
     this.s.sel = null; this.s.selHits = 0; return true;
   }
