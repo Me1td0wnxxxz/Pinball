@@ -3,9 +3,12 @@ import { World, DT } from './physics.js';
 export const MULT = [1, 2, 3, 5, 10], SKILL = [0, 15000, 30000, 75000, 30000, 15000, 7500];
 export const fmt = n => Math.round(n).toString().replace(/\B(?=(\d{3})+$)/g, '.');
 
+// Ton und Anzeige sind Beiwerk: Ihre Fehler werden gemeldet, halten aber nie die Spielregeln an
+const safe = ui => { const done = new Map(); return new Proxy(ui, { get(o, k) { const f = o[k]; if (typeof f !== 'function') return f; if (done.get(k)?.f !== f) done.set(k, { f, w: (...a) => { try { return f.apply(o, a); } catch (e) { console.warn('Anzeige:', e); } } }); return done.get(k).w; } }); };
+
 export class Core {
   constructor(ui, T) {
-    this.ui = ui; this.T = T; this.w = new World((e, d) => this.on(e, d), T); this.L = {}; T.lamps.forEach(l => this.L[l.id] = { on: false, bl: 0, off: 0 });
+    this.ui = safe(ui); this.T = T; this.gap = 0; this.w = new World((e, d) => this.on(e, d), T); this.L = {}; T.lamps.forEach(l => this.L[l.id] = { on: false, bl: 0, off: 0 });
     this.players = []; this.over = true; this.mText = ''; this.timers = [];
   }
   get t() { return this.w.t; }
@@ -81,6 +84,8 @@ export class Core {
     this.w.step(); const t = this.t;
     if (this.timers.length) for (const x of this.timers.filter(x => t >= x.at)) { this.timers.splice(this.timers.indexOf(x), 1); x.fn(); }
     if ((this._n = (this._n || 0) + 1) % 16 || this.over) return;
+    // Wächter: keine Kugel im Spiel und nichts geplant heißt, dass unterwegs etwas schiefging. Nach 3 s kommt eine neue
+    this.gap = this.w.ball || this.w.added.length || this.timers.length ? 0 : this.gap + 16 * DT; if (this.gap > 3) { this.gap = 0; if (this.tilted) this.resetBall(); this.deploy(true); }
     this.tilt = Math.max(0, this.tilt - .45 * 16 * DT); if (this.tilted) return;
     // Klappen: nach dem Start 15 s zu, danach öffnen sie abwechselnd – nie beide gleichzeitig (außer die Mission verlangt es)
     if (this.launched && this.w.ball) this.flapT += 16 * DT;

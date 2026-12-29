@@ -67,9 +67,11 @@ export class World {
     for (const m of this.movers) { const [x, y] = m.path(this.t); m.vx = (x - m.x) / dt; m.vy = (y - m.y) / dt; m.x = x; m.y = y; }
     if (this.more.length || this.added.length) {
       // Mehrere Kugeln: jede ist reihum „die“ Kugel; geht eine verloren, spielen die übrigen weiter
-      const all = this.balls.concat(this.added); this.added = []; this.crowd = all; for (const b of all) { this.ball = b; this.stepBall(b, dt); }
+      const all = this.balls.concat(this.added); this.added = []; this.crowd = all; let err = null;
+      // Ein Fehler bei einer Kugel darf die anderen weder verdoppeln noch verschlucken: erst aufräumen, dann melden
+      for (const b of all) { this.ball = b; try { this.stepBall(b, dt); } catch (e) { err ||= e; } }
       for (let i = 0; i < all.length; i++) for (let k = i + 1; k < all.length; k++) this.collide(all[i], all[k]);
-      this.crowd = null; const live = all.filter(b => !b.gone); this.ball = live[0] || null; this.more = live.slice(1);
+      this.crowd = null; const live = all.filter(b => !b.gone); this.ball = live[0] || null; this.more = live.slice(1); if (err) throw err;
     } else if (this.ball) this.stepBall(this.ball, dt);
   }
   collide(a, b) {

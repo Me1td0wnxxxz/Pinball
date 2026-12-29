@@ -9,7 +9,7 @@ const $ = id => document.getElementById(id), KEY = 'orbit-cadet';
 const int = (v, lo, hi, d = lo) => Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d, str = O.clean;
 const boardOf = v => Object.hasOwn(BOARDS, v) ? v : 'space'; let B = BOARDS.space;
 const store = { board: 'space', scores: [], opt: { sound: true, music: true, vib: true }, name: '', game: null, pending: [] };
-const readScores = a => !Array.isArray(a) ? [] : a.filter(e => e && Number.isFinite(e.score) && e.score > 0).map(e => ({ name: str(e.name, 14) || 'Unbekannt', score: int(e.score, 0, 1e15), rank: Object.values(BOARDS).some(b => b.ranks.includes(e.rank)) ? e.rank : '', board: boardOf(e.board) })).sort((a, b) => b.score - a.score).filter((e, i, l) => l.slice(0, i).filter(o => o.board === e.board).length < 10);
+const readScores = a => !Array.isArray(a) ? [] : a.filter(e => e && Number.isFinite(e.score) && e.score > 0).map(e => ({ name: str(e.name, 14) || 'Unbekannt', score: int(e.score, 0, 1e15), rank: Object.values(BOARDS).some(b => b.ranks.includes(e.rank)) ? e.rank : '', board: boardOf(e.board) })).sort((a, b) => b.score - a.score).filter((n => e => (n[e.board] = (n[e.board] || 0) + 1) <= 10)({}));
 const scoresOf = id => store.scores.filter(e => e.board === id);
 const readPending = a => !Array.isArray(a) ? [] : a.filter(e => e && /^[\da-f-]{36}$/i.test(e.id) && str(e.name, 14) && Number.isFinite(e.score) && e.score > 0).map(e => ({ id: e.id, name: str(e.name, 14), score: int(e.score, 1, 1e11), rank: int(e.rank, 1, 9), board: boardOf(e.board) })).slice(-20);
 try {
@@ -36,8 +36,11 @@ const ui = {
 let G = new B.Game(ui);
 // Tisch wechseln: neue Regeln, neue Szene, eigene Farben und Musik
 function setBoard(id) {
-  if (B.id === id && document.documentElement.dataset.board === id) return; B = BOARDS[id]; if (G.T !== B.T) G = window.game = new B.Game(ui); view?.setBoard(B); view?.resize(); A.style(id);
-  document.documentElement.dataset.board = id; document.title = B.id === 'space' ? 'Orbit Cadet Pinball' : `${B.name} · Orbit Cadet Pinball`; for (const e of document.querySelectorAll('.logo')) e.innerHTML = `${B.logo[0]} <b>${B.logo[1]}</b>`; for (const k in cache) delete cache[k];
+  if (B.id === id && document.documentElement.dataset.board === id) return true; const N = BOARDS[id];
+  // Erst die Grafik: Klappt sie nicht, bleibt der bisherige Tisch vollständig stehen
+  try { view?.setBoard(N); view?.resize(); } catch (e) { console.error(e); try { view.setBoard(B); view.resize(); } catch {} pick(B.id); $('menuText').textContent = `${N.name} lässt sich gerade nicht laden.`; return false; }
+  B = N; if (G.T !== B.T) G = window.game = new B.Game(ui); A.style(id);
+  document.documentElement.dataset.board = id; document.title = B.id === 'space' ? 'Orbit Cadet Pinball' : `${B.name} · Orbit Cadet Pinball`; for (const e of document.querySelectorAll('.logo')) e.innerHTML = `${B.logo[0]} <b>${B.logo[1]}</b>`; for (const k in cache) delete cache[k]; return true;
 }
 const picked = () => document.querySelector('[name=board]:checked')?.value || 'space', pick = id => { const r = document.querySelector(`[name=board][value=${id}]`); if (r) r.checked = true; help(id); };
 function help(id) { document.querySelectorAll('[data-help]').forEach(e => { e.hidden = e.dataset.help !== id; }); $('missions').innerHTML = BOARDS[id].missions(); }
@@ -79,7 +82,7 @@ $('scores').addEventListener('click', e => { if (now() < guard) { e.preventDefau
 function menu(resumable) { armed = 0; $('menu').hidden = false; $('resume').hidden = !resumable; $('play').textContent = resumable ? 'Neues Spiel' : 'Spiel starten'; $('play').classList.toggle('main', !resumable); $('menuText').textContent = resumable ? 'Pause' : B.tag; if (ready) pick(B.id); sheets(); if (store.pending.length) loadWorld(); }
 function pause() { if (paused || G.over) return; paused = true; releaseAll(); keep(); menu(true); A.suspend(); unlockScreen(); }
 function resume() {
-  if (!ready) return; if (!G.players.length && store.game) { clearTimeout(overTimer); setBoard(store.game.board); G.restore(store.game); shown = G.p.score; }
+  if (!ready) return; if (!G.players.length && store.game) { clearTimeout(overTimer); if (!setBoard(store.game.board)) return; G.restore(store.game); shown = G.p.score; }
   if (G.over || !G.players.length) return; closeSheets(); $('menu').hidden = true; sheets(); paused = false; prev = performance.now(); acc = 0; A.unlock();
   // Kugel unterwegs: erst die Finger sortieren lassen
   hold = 0; if (G.w.ball && G.w.ball.mode !== 'lane') { hold = now() + 1.5; ui.big('Gleich geht’s weiter'); } lock(); document.activeElement?.blur(); }
@@ -87,7 +90,7 @@ function resume() {
 function arm() { if (!armed) armedAt = now(); armed = now() + 4; $('play').textContent = 'Wirklich? Spiel geht verloren'; setTimeout(() => { if (armed && now() >= armed) disarm(); }, 4100); }
 function disarm() { armed = 0; if (!$('resume').hidden) $('play').textContent = 'Neues Spiel'; }
 function begin() {
-  if (!ready) return; clearTimeout(overTimer); overTimer = 0; flushQueue(); closeSheets(); armed = 0; A.unlock(); A.music(0); releaseAll(); hold = 0; const id = picked(); if (id !== B.id) setBoard(id); store.board = id; G.start(+document.querySelector('[name=n]:checked').value); $('menu').hidden = true; sheets(); paused = false; shown = 0; prev = performance.now(); acc = 0; $('info').textContent = ''; lock(); document.activeElement?.blur(); }
+  if (!ready) return; clearTimeout(overTimer); overTimer = 0; flushQueue(); closeSheets(); armed = 0; A.unlock(); A.music(0); releaseAll(); hold = 0; const id = picked(); if (id !== B.id) setBoard(id); store.board = B.id; G.start(+document.querySelector('[name=n]:checked').value); $('menu').hidden = true; sheets(); paused = false; shown = 0; prev = performance.now(); acc = 0; $('info').textContent = ''; lock(); document.activeElement?.blur(); }
 // Offene Dialoge: nur der oberste ist bedienbar, der Fokus kehrt beim Schließen zurück
 let armedAt = 0, opener = null, topSheet = null;
 function sheets() {
@@ -109,7 +112,7 @@ if (document.fullscreenEnabled === false) $('bFull').hidden = true; document.add
 
 // ---- Bestenlisten: „Weltweit“ (falls eingerichtet) und „Dieses Gerät“
 // lb = Tisch, dessen Liste gerade gezeigt wird
-let tab = O.enabled ? 'world' : 'local', lb = 'space', worlds = {}, worldState = '', mine = null, sending = null;
+let tab = O.enabled ? 'world' : 'local', lb = 'space', worlds = {}, wState = {}, loading = '', mine = null, sending = null;
 const link = () => location.href.split('#')[0] + '#bestenliste';
 function showScores(me) {
   $('scores').hidden = false; sheets(); const q = queue[0]; if (q) lb = q.board; $('entry').hidden = !q; if (me) mine = me;
@@ -118,7 +121,7 @@ function showScores(me) {
 }
 function drawScores() {
   const w = tab === 'world', world = worlds[lb], list = w ? world || [] : scoresOf(lb), T = $('table'); document.querySelectorAll('[name=tab]').forEach(r => r.checked = r.value === tab); document.querySelectorAll('[name=lb]').forEach(r => r.checked = r.value === lb); T.textContent = '';
-  $('worldInfo').textContent = !w ? '' : worldState || (store.pending.some(e => e.board === lb) ? 'Dein Ergebnis wird übertragen, sobald die Verbindung steht.' : ''); $('retry').hidden = !(w && worldState && !sending);
+  $('worldInfo').textContent = !w ? '' : wState[lb] || (store.pending.some(e => e.board === lb) ? 'Dein Ergebnis wird übertragen, sobald die Verbindung steht.' : ''); $('retry').hidden = !(w && wState[lb] && !sending);
   if (!list.length && !(w && !world)) { const li = document.createElement('li'); li.textContent = 'Noch keine Einträge. Hol dir den ersten!'; T.append(li); }
   list.forEach((s, i) => { const li = document.createElement('li'), a = document.createElement('span'), r = document.createElement('small'), b = document.createElement('b'); a.textContent = `${i + 1}. ${s.name}`; r.textContent = w ? BOARDS[lb].ranks[s.rank - 1] : s.rank; b.textContent = fmt(s.score); if (mine && (w ? s.id === mine.id : s === mine || s.name === mine.name && s.score === mine.score)) li.className = 'me'; li.append(a, r, b); T.append(li); });
   const me = T.querySelector('.me'); if (me) { const a = me.getBoundingClientRect(), b = T.getBoundingClientRect(); if (a.bottom > b.bottom || a.top < b.top) T.scrollTop += a.top - b.top - (b.height - a.height) / 2; }
@@ -133,10 +136,12 @@ async function sendPending() {
   }
 }
 function loadWorld() {
-  if (!O.enabled) return; if (sending) return sending.then(() => { if (store.pending.some(e => e.board === 'space') && !worldState || !worlds[lb] && !worldState) loadWorld(); });
-  worldState = 'Lade weltweite Bestenliste …';
-  const id = lb; sending = (async () => { let err = null; try { await sendPending(); } catch (e) { err = e; } try { worlds[id] = await O.top(id); } catch (e) { err = e; }
-    worldState = !err ? '' : err.status === 404 && id !== 'space' ? 'Für diesen Tisch ist die weltweite Liste noch nicht eingerichtet. Deine Ergebnisse sind gesichert.' : err.status === 429 ? 'Gerade viel los. Dein Ergebnis ist gesichert und wird später eingetragen.' : navigator.onLine === false ? 'Du bist offline. Ergebnisse werden später übertragen.' : 'Weltweite Bestenliste ist gerade nicht erreichbar.' + (store.pending.length ? ' Dein Ergebnis ist gesichert.' : ''); })().finally(() => { sending = null; drawScores(); });
+  if (!O.enabled) return;
+  // Läuft schon eine Abfrage für einen anderen Tisch, kommt dieser danach dran
+  if (sending) { if (lb !== loading) { wState[lb] = 'Lade weltweite Bestenliste …'; drawScores(); } return sending.then(() => { if (!sending && (lb !== loading || store.pending.some(e => e.board === 'space') && !wState[lb])) loadWorld(); }); }
+  const id = loading = lb; wState[id] = 'Lade weltweite Bestenliste …';
+  sending = (async () => { let err = null; try { await sendPending(); } catch (e) { err = e; } try { worlds[id] = await O.top(id); } catch (e) { err = e; }
+    wState[id] = !err ? '' : err.status === 404 && id !== 'space' ? 'Für diesen Tisch ist die weltweite Liste noch nicht eingerichtet. Deine Ergebnisse sind gesichert.' : err.status === 429 ? 'Gerade viel los. Dein Ergebnis ist gesichert und wird später eingetragen.' : navigator.onLine === false ? 'Du bist offline. Ergebnisse werden später übertragen.' : 'Weltweite Bestenliste ist gerade nicht erreichbar.' + (store.pending.length ? ' Dein Ergebnis ist gesichert.' : ''); })().finally(() => { sending = null; drawScores(); });
   drawScores();
 }
 function enter(q, name) { const s = { name: name || `Spieler ${q.no}`, score: q.score, rank: q.rank, board: q.board }; store.scores.push(s); store.scores.sort((a, b) => b.score - a.score); const out = scoresOf(q.board)[10]; store.scores = store.scores.filter(e => e !== out); save(); return s; }
@@ -148,7 +153,7 @@ $('entry').onsubmit = e => {
   $('name').blur(); showScores(s); $('scores').querySelector('.card').focus({ preventScroll: true });
 };
 document.querySelectorAll('[name=tab]').forEach(r => r.onchange = () => { tab = r.value; drawScores(); if (tab === 'world' && !worlds[lb]) loadWorld(); });
-const showList = id => { lb = id; worldState = ''; drawScores(); if (tab === 'world') loadWorld(); }; $('retry').onclick = loadWorld;
+const showList = id => { lb = id; if (sending === null) wState[id] = ''; drawScores(); if (tab === 'world') loadWorld(); }; $('retry').onclick = loadWorld;
 $('share').onclick = async () => {
   const text = mine ? `Ich habe ${fmt(mine.score)} Punkte auf dem Tisch „${BOARDS[mine.board].name}“ bei Orbit Cadet Pinball geschafft (${mine.rank}${mine.place ? `, Platz ${mine.place} weltweit` : ''}). Schlägst du mich?` : 'Orbit Cadet Pinball: Schaffst du es in die Bestenliste?', b = $('share'), say = t => { b.textContent = t; setTimeout(drawScores, 2500); };
   if (navigator.share) try { return await navigator.share({ title: 'Orbit Cadet Pinball', text, url: link() }); } catch (e) { if (e.name === 'AbortError') return; }
@@ -160,7 +165,7 @@ function chooser() {
   for (const b of Object.values(BOARDS)) {
     const l = document.createElement('label'), r = document.createElement('input'), box = document.createElement('span'), n = document.createElement('b'); r.type = 'radio'; r.name = 'board'; r.value = b.id; n.textContent = b.name;
     const c = b.field(1.6), g = c.getContext('2d'); g.save(); g.globalAlpha = 1; for (const p of [...b.T.islands, ...b.T.slings.map(s => s.pts)]) { g.beginPath(); p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.save(); g.clip(); g.drawImage(b.tops(1.6), 0, 0, 100, 180); g.restore(); } g.restore(); c.setAttribute('aria-hidden', 'true');
-    r.onchange = () => { help(b.id); if ($('resume').hidden) { setBoard(b.id); store.board = b.id; save(); $('menuText').textContent = b.tag; } else { disarm(); $('play').textContent = 'Neues Spiel: ' + b.name; } };
+    r.onchange = () => { help(b.id); if ($('resume').hidden) { if (!setBoard(b.id)) return; store.board = b.id; save(); $('menuText').textContent = b.tag; } else { disarm(); $('play').textContent = 'Neues Spiel: ' + b.name; } };
     box.append(c, n); l.append(r, box); $('boards').append(l);
     const l2 = document.createElement('label'), r2 = document.createElement('input'), t2 = document.createElement('span'); l2.className = 'sw plain'; r2.type = 'radio'; r2.name = 'lb'; r2.value = b.id; t2.textContent = b.name; r2.onchange = () => showList(b.id); l2.append(r2, t2); $('lbs').append(l2);
   }

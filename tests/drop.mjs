@@ -12,7 +12,8 @@ const end = Date.now() + (+process.argv[2] || 20) * 1000, at = {}, start = {}; l
 while (Date.now() < end) {
   const x = 3 + R() * 88, y = 8 + R() * 140; if (solid(x, y)) continue; n++;
   const w = new World((e, d) => { if (e === 'hole') w.release(d, .1); if (e === 'unstick') { un++; const k = d.map(v => Math.round(v / 2) * 2) + ''; at[k] = (at[k] || 0) + 1; start[k] ||= [x, y].map(Math.round) + ''; } }, T);
-  w.kick.kickL = w.kick.kickR = false; w.feed(); w.free(x, y, R() * 160 - 80, R() * 160 - 80); let s = 0; for (; s < 40000 && w.ball; s++) w.step(); if (w.ball) { slow++; const k = 'ENDE ' + [w.ball.x, w.ball.y].map(Math.round); at[k] = (at[k] || 0) + 1; }
+  if (id === 'nature') { const k = n % 4; w.flow = [1.25, 1, 1, 0][k]; w.g = k === 3 ? .82 : 1; w.wind = k === 2 ? [70, -70][n >> 2 & 1] : 0; } // alle Jahreszeiten
+  const trio = id !== 'space' && n % 3 === 0; w.kick.kickL = w.kick.kickR = false; w.feed(); w.free(x, y, R() * 160 - 80, R() * 160 - 80); if (trio) for (const o of [38, 62]) w.addBall(o, 100, R() * 200 - 100, -300 * R()); let s = 0; for (; s < 40000 && (w.ball || w.added.length); s++) w.step(); if (w.ball) { slow++; const k = 'ENDE ' + [w.ball.x, w.ball.y].map(Math.round); at[k] = (at[k] || 0) + 1; }
 }
 const rate = un / n; console.log(`${id}: ${n} Kugeln, freigerüttelt ${un}, nach 40 s noch im Spiel ${slow}`, Object.entries(at).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => `${k}: ${v} (von ${start[k] || '-'})`).join('  '));
 assert(slow / n < .01 && rate < .01, 'Tasche im Tisch');

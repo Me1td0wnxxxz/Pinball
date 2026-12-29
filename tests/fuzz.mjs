@@ -2,7 +2,7 @@
 import { World } from '../js/physics.js';
 import { MISSIONS } from '../js/rules.js';
 const id = process.argv[3] || 'space', { Game } = await import(id === 'space' ? '../js/rules.js' : `../js/boards/${id}.js`), T = id === 'space' ? await import('../js/table.js') : (await import(`../js/boards/${id}.js`)).T;
-const SEC = (+process.argv[2] || 12) * 1000, bad = {}, fail = (k, x) => { (bad[k] ||= []).push(x); }, R = a => (Math.random() * 2 - 1) * a, pick = a => a[Math.floor(Math.random() * a.length)];
+console.warn = () => {}; const SEC = (+process.argv[2] || 12) * 1000, bad = {}, fail = (k, x) => { (bad[k] ||= []).push(x); }, R = a => (Math.random() * 2 - 1) * a, pick = a => a[Math.floor(Math.random() * a.length)];
 const quiet = () => ({ info() {}, sound() {}, vib() {}, spark() {}, shake() {}, music() {}, celebrate() {}, sync() {}, gameOver() {} });
 // 1. Schienen: aus jeder Geschwindigkeit kommt die Kugel in endlicher Zeit wieder herunter
 for (const rail of T.rails.map(r => r.id)) for (let v = 20; v <= 480; v += .5) { const w = new World(() => {}, T); w.feed(); Object.assign(w.ball, { mode: 'ramp', rail, s: 0, v }); let i = 0; while (w.ball?.mode === "ramp" && i++ < 15000) w.step(); if (w.ball?.mode === 'ramp') fail('Schiene ' + rail + ' hängt', v); }
@@ -33,4 +33,16 @@ while (Date.now() < end) {
 }
 // 4. Ein Fehler in Ton oder Grafik darf die Kugel nicht für immer festhalten
 { const G = new Game({ ...quiet(), sound(n) { if (['hyper', 'owl'].includes(n)) throw new Error('Ton'); } }); G.start(1); G.w.free(...['x', 'y'].map(k => T.holes[0][k]), 0, 0); for (let i = 0; i < 9000; i++) try { G.tick(); } catch {} if (G.w.ball?.mode === 'held') fail('Kugel bleibt nach Fehler im Loch', 1); }
+// 5. Chaos: Ton, Anzeige und Punkteregeln werfen zufällig Fehler. Keine Kugel darf sich verdoppeln, verschwinden oder das Spiel stehen bleiben
+end = Date.now() + SEC;
+while (Date.now() < end) {
+  let chaos = true; const u = quiet(); for (const n of ['sound', 'info', 'spark', 'sync', 'big', 'celebrate']) u[n] = () => { if (chaos && Math.random() < .04) throw new Error('Chaos'); };
+  const G = new Game(u); for (const n of ['add', 'special']) { const f = G[n].bind(G); G[n] = v => { if (Math.random() < .01) throw new Error('Chaos'); return f(v); }; } const t = () => { try { G.tick(); } catch (e) { if (e.message !== 'Chaos') fail('Ausnahme: ' + e.message, e.stack.split('\n')[1]); } }; try { G.start(1); } catch {} let none = 0, much = 0;
+  for (let i = 0; i < 60000 && !G.over; i++) {
+    const b = G.w.ball; if (b?.mode === 'lane' && b.s === 0) try { G.plunge(Math.random()); } catch {} if (id !== 'space' && i % 9000 === 5000 && b) try { G.multiball(2, 'x', [[47, 100, 60, -60], [40, 100, -60, -60]]); } catch {}
+    if (i % 60 === 0) for (const s of 'LR') try { G.flipper(s, Math.random() < .5); } catch {} t(); const all = G.w.balls;
+    if (new Set(all).size !== all.length) { fail('Kugel doppelt', all.length); break; } if (all.length > 5) { fail('Zu viele Kugeln', all.length); break; }
+    none = G.w.ball ? 0 : none + 1; if (none > 12000) { fail('Spiel steht: keine Kugel mehr', G.mText); break; }
+  }
+}
 const k = Object.keys(bad); for (const n of k) console.log('FEHLER', n, '×' + bad[n].length, '| z. B.', bad[n].slice(0, 3).join('  ')); console.log(k.length ? k.length + ' Fehlerarten' : 'Belastungstest OK ' + id); process.exit(k.length ? 1 : 0);

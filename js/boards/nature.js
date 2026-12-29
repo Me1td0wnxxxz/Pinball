@@ -67,7 +67,7 @@ export class Game extends Quest {
   fresh() { return { year: 0, hive: 0, cam: -1, camT: 0, gust: 0, gustT: 0, waldN: 0 }; }
   onDeploy(again) { super.onDeploy(again); this.weather(); }
   get season() { return this.p ? this.p.a % 4 : 0; }
-  get growth() { return this.p ? this.p.b / TREE : 0; }
+  get growth() { return this.p ? Math.min(1, this.p.b / TREE) : 0; }
   get meterName() { return this.M ? 'Zeit' : seasons[this.season]; }
   get meter() { return this.M ? super.meter : Math.min(1, this.s.year / YEAR); }
   bumpLevel(g) { return g === 'hive' ? Math.min(3, Math.floor(this.s.hive / HIVE * 4)) : [1, 2, 3, 0][this.season]; }
