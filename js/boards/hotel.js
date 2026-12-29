@@ -90,7 +90,7 @@ export class Game extends Quest {
       if (s.mb) this.payJackpot('Herzklopfen'); else { const v = this.add(7500 * s.combo); if (s.combo > 1) this.info(`Treppen-Kombi ×${s.combo}: ${fmt(v)}`); } this.progress(d);
     } else if (e === 'roll') this.roll(d);
     else if (e === 'target') this.target(d); else if (e === 'hole') this.hole(d);
-    else if (e === 'eject') { U.sound(d === 'dach' ? 'kick' : 'eject'); if (d === 'bar') this.flapHold.R = Math.max(this.flapHold.R, this.t + 6); if (d === 'pool') U.sound('splash'); }
+    else if (e === 'eject') { U.sound(d === 'dach' ? 'kick' : 'eject'); if (d === 'bar') this.holdFlaps(6, 'R'); if (d === 'pool') U.sound('splash'); }
   }
   roll(id) {
     const U = this.ui; if (id === 'orbit') { this.add(2500); U.sound('roll', 2); return this.progress('orbit'); }
@@ -110,7 +110,7 @@ export class Game extends Quest {
       this.after(12, () => { if (s === this.s && !(s.half.L && s.half.R)) (k === 'L' ? HL : HR).forEach(i => W[i].on = true); });
     } else if (g === 'key') {
       this.add(1500); U.sound('target'); if (this.fill('key', 3)) this.room13();
-    } else if (g === 'bad') { this.add(2000); U.sound('target'); if (this.fill('bad', 3)) { this.flapHold.L = this.flapHold.R = Math.max(this.flapHold.L, this.t + 20); this.info(`Frische Handtücher: Klappen zu, ${fmt(this.add(15000))}`); } }
+    } else if (g === 'bad') { this.add(2000); U.sound('target'); if (this.fill('bad', 3)) { this.holdFlaps(20); this.info(`Frische Handtücher: Klappen zu, ${fmt(this.add(15000))}`); } }
     else { this.add(1500); this.ring(); }
   }
   // Zweimal klingeln, egal an welcher Glocke, und der nächste Gast checkt ein
@@ -125,7 +125,7 @@ export class Game extends Quest {
   // Zimmer 13: eine Überraschung
   room13() {
     const U = this.ui, k = Math.floor(Math.random() * 5); U.sound('warp');
-    if (k === 0) { this.w.kick.kickL = this.w.kick.kickR = true; this.flapHold.L = this.flapHold.R = this.t + 25; this.info('Zimmer 13: Beide Klappen zu!', 4); }
+    if (k === 0) { this.w.kick.kickL = this.w.kick.kickR = true; this.holdFlaps(25); this.info('Zimmer 13: Beide Klappen zu!', 4); }
     else if (k === 1) { this.s.block = this.t + 40; this.w.block = true; this.info('Zimmer 13: Abfluss gesperrt!', 4); }
     else if (k === 2) this.multUp(); else if (k === 3) { this.info('Zimmer 13 ist bewohnt …', 4); this.setReplay(); } else this.big(`Zimmer 13: ${fmt(this.special(130000))}`);
   }

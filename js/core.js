@@ -43,6 +43,8 @@ export class Core {
   setReplay() { this.s.replay = true; this.info('Wiederholungsball!'); this.ui.sound('extra'); }
   wideFlaps() { return false; }
   bumpLevel() { return 0; }
+  // Klappen länger zu halten darf eine schon laufende, längere Zeit nie verkürzen
+  holdFlaps(d, sides = 'LR') { for (const k of sides) this.flapHold[k] = Math.max(this.flapHold[k], this.t + d); }
 
   // ---- Eingaben
   flipper(side, on) {

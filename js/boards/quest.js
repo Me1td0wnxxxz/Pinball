@@ -44,12 +44,12 @@ export class Quest extends Core {
 
   // ---- Mehrkugel-Spiel
   multiball(n, name, spots) {
-    const s = this.s, w = this.w; for (let i = 0; i < n; i++) this.after(.4 + i * .7, () => { if (!this.tilted && w.ball && w.balls.length + w.added.length < 4) { w.addBall(...spots[i % spots.length]); this.ui.sound('eject'); } });
+    const s = this.s, w = this.w; for (let i = 0; i < n; i++) this.after(.4 + i * .7, () => { if (s === this.s && s.mb && !this.tilted && w.ball && w.balls.length + w.added.length < 4) { w.addBall(...spots[i % spots.length]); this.ui.sound('eject'); } });
     s.mb = true; s.mbSave = this.t + 10; this.big(name); this.ui.sound('promote'); this.ui.music(1); this.ui.shake(.8);
   }
   lost() {
     const s = this.s, w = this.w, left = (w.crowd || w.balls).filter(b => !b.gone).length + w.added.length;
-    if (this.t < s.mbSave) { this.after(.6, () => { if (!this.tilted && w.ball && s === this.s && w.balls.length + w.added.length < 4) { w.addBall(89.8, 116, -75, -20); this.ui.sound('eject'); } }); return; }
+    if (this.t < s.mbSave) { this.after(.6, () => { if (s === this.s && s.mb && !this.tilted && w.ball && w.balls.length + w.added.length < 4) { w.addBall(89.8, 116, -75, -20); this.ui.sound('eject'); } }); return; }
     this.ui.sound('low'); if (left <= 1 && s.mb) { s.mb = false; if (!this.M) this.ui.music(0); this.info('Eine Kugel übrig'); }
   }
   // Zielgruppe, in der jeder Treffer die nächste Lampe füllt; true, wenn alle leuchten

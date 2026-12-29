@@ -45,4 +45,8 @@ while (Date.now() < end) {
     none = G.w.ball ? 0 : none + 1; if (none > 12000) { fail('Spiel steht: keine Kugel mehr', G.mText); break; }
   }
 }
+// 6. Mehrkugel-Spiel und Kugelverlust im selben Moment: Keine Zusatzkugel fällt ins Feld, solange die neue Kugel im Startkanal wartet
+if (id !== 'space') for (let k = 0; k < 60; k++) { const G = new Game(quiet()); G.start(1); G.launched = true; G.s.save = 99; G.w.free(47, 100, 0, 0); G.multiball(2, 'x', [[47, 100, 0, 0], [40, 100, 0, 0]]); for (let i = 0; i < k * 20; i++) G.tick(); G.w.free(47, 176.5, 0, 200); for (let i = 0; i < 2500; i++) { G.tick(); if (G.w.ball?.mode === 'lane' && G.w.more.length) { fail('Zusatzkugel vor dem Start', k * 20 + ' ms'); break; } } }
+// 7. Kein Ereignis verkürzt eine laufende Klappenzeit
+for (let n = 0; n < 40; n++) { const G = new Game(quiet()); G.start(1); G.launched = true; const end = G.t + 60; G.flapHold.L = G.flapHold.R = end; for (let i = 0; i < 300; i++) { const [e, d] = pick(EV.filter(v => v[0] !== 'drain')); G.on(e, d); if (G.flapHold.L < end || G.flapHold.R < end) { fail('Klappenzeit verkürzt', e + ':' + d); break; } } }
 const k = Object.keys(bad); for (const n of k) console.log('FEHLER', n, '×' + bad[n].length, '| z. B.', bad[n].slice(0, 3).join('  ')); console.log(k.length ? k.length + ' Fehlerarten' : 'Belastungstest OK ' + id); process.exit(k.length ? 1 : 0);

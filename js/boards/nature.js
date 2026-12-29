@@ -99,7 +99,7 @@ export class Game extends Quest {
     else if (e === 'rampIn') U.sound('rampIn');
     else if (e === 'ramp') { U.sound('bird'); if (s.mb) this.payJackpot('Schwarm-Jackpot'); else this.add(10000); this.shot('adler'); }
     else if (e === 'roll') this.roll(d); else if (e === 'target') this.target(d); else if (e === 'hole') this.hole(d);
-    else if (e === 'eject') { U.sound('eject'); if (d === 'den') this.flapHold.R = Math.max(this.flapHold.R, this.t + 4); }
+    else if (e === 'eject') { U.sound('eject'); if (d === 'den') this.holdFlaps(4, 'R'); }
   }
   // Ein Ort wurde getroffen: Auftrag und Fotosafari
   shot(id) {
@@ -119,18 +119,18 @@ export class Game extends Quest {
   target(id) {
     const s = this.s, U = this.ui, g = id.replace(/\d$/, ''), W = this.w.targets; U.spark(id); U.vib(6);
     if (g === 'tier') { this.add(3000); U.sound('target'); this.flash('tier' + (+id.slice(-1) - 1), 1); return this.shot(id); }
-    if (g === 'holz') { this.add(1500); U.sound('target'); const all = this.fill('holz', 3); this.progress(id); if (all) { this.multUp(); this.flapHold.L = this.t + 20; this.info('Lagerfeuer brennt: Multiplikator, Klappe links zu', 3); } return; }
+    if (g === 'holz') { this.add(1500); U.sound('target'); const all = this.fill('holz', 3); this.progress(id); if (all) { this.multUp(); this.holdFlaps(20, 'L'); this.info('Lagerfeuer brennt: Multiplikator, Klappe links zu', 3); } return; }
     if (g === 'angel') { this.add(1500); U.sound('splash'); const all = this.fill('angel', 3); this.progress(id); if (all) this.fish(); return; }
     this.add(2000); U.sound('drop'); this.set('wald' + (+id.slice(-1) - 1), 1); this.progress(id); if (!WALD.every(i => !W[i].on)) return;
     this.after(.8, () => { if (s === this.s) WALD.forEach((i, k) => { W[i].on = true; this.set('wald' + k, 0); }); }); this.grow(this.season === 0 ? 2 : 1);
   }
   // Angeln ist Glückssache
   fish() {
-    const k = Math.floor(Math.random() * 5), U = this.ui; U.sound('extra'); this.flapHold.R = this.t + 20;
+    const k = Math.floor(Math.random() * 5), U = this.ui; U.sound('extra'); this.holdFlaps(20, 'R');
     if (k === 0) this.info(`Ein alter Stiefel: ${fmt(this.special(13))}`, 4); else if (k === 1) this.info(`Forelle: ${fmt(this.special(40000))}`, 4); else if (k === 2) this.big(`Riesenhecht: ${fmt(this.special(150000))}`); else if (k === 3) { this.w.kick.kickL = this.w.kick.kickR = true; this.info('Rettungsring geangelt: Katapulte geladen', 4); } else { this.info('Flaschenpost', 4); this.setReplay(); }
   }
   grow(n) {
-    const p = this.p; p.b += n; if (n) this.add(20000); this.flapHold.L = this.t + 25; this.w.kick.kickL = true; this.ui.sound('fuel');
+    const p = this.p; p.b += n; if (n) this.add(20000); this.holdFlaps(25, 'L'); this.w.kick.kickL = true; this.ui.sound('fuel');
     if (p.b < TREE) return this.info(`Der Baum wächst: ${p.b} von ${TREE}`); p.b = 0; this.big(`Mammutbaum! ${fmt(this.special(500000))}`); this.extraBall();
   }
   hole(id) {

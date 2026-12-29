@@ -192,7 +192,7 @@ export class Game extends Core {
         this.add(1500); s.mult = Math.min(4, s.mult + 1); s.multT = this.t + 30; this.info(`Feldmultiplikator ×${MULT[s.mult]}`); U.sound('step'); this.raise(g);
       }
     } else if (g === 'fuelT') { this.add(750); if (this.spots(g, id)) this.refuel(11); }
-    else if (g === 'hazL' || g === 'hazR') { this.add(750); if (this.spots(g, id)) { const k = g === 'hazL' ? 'kickL' : 'kickR'; this.w.kick[k] = true; this.flash(k, 3, true); this.flapHold[g.slice(-1)] = this.t + 30; this.info('Klappe zu, Rettungskatapult geladen'); } }
+    else if (g === 'hazL' || g === 'hazR') { this.add(750); if (this.spots(g, id)) { const k = g === 'hazL' ? 'kickL' : 'kickR'; this.w.kick[k] = true; this.flash(k, 3, true); this.holdFlaps(30, g.slice(-1)); this.info('Klappe zu, Rettungskatapult geladen'); } }
     else if (g === 'mis') {
       this.add(1000); this.spots(g, id);
       if (!this.M) {
